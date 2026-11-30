@@ -99,7 +99,7 @@ export async function quizChar(el, char, opts) {
     writer.quiz({
       quizStartStrokeNum: from,
       leniency: 1,
-      showHintAfterMisses: 3,
+      showHintAfterMisses: opts.hintAfter ?? 3,
       acceptBackwardsStrokes: false,
       onCorrectStroke(s) {
         api.current = s.strokeNum + 1;

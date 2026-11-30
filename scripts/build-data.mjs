@@ -1,23 +1,66 @@
 // Génère src/data/hsk1.json et public/strokes/<car>.json (tracés Hanzi Writer, hors ligne).
+// Calcule aussi l'ordre d'apprentissage et les leçons.
 // Usage : node scripts/build-data.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const root = path.dirname(new URL(import.meta.url).pathname);
+const LESSON_SIZE = 8;
+
+// Colonnes : 汉字 | pinyin | français | rang de fréquence (1 = le plus fréquent)
 const rows = fs.readFileSync(path.join(root, 'hsk1_fr.tsv'), 'utf8')
   .split('\n').filter(l => l.trim()).map(l => l.split('\t'));
-const words = rows.map(([hanzi, pinyin, fr], i) => ({ id: i, hanzi, pinyin, fr }));
+const dataDir = path.dirname(require.resolve('hanzi-writer-data/package.json'));
+const strokeCount = {};
+const charOf = c => {
+  const src = path.join(dataDir, `${c}.json`);
+  if (!fs.existsSync(src)) return null;
+  if (!(c in strokeCount)) strokeCount[c] = JSON.parse(fs.readFileSync(src, 'utf8')).strokes.length;
+  return src;
+};
+
+const words = rows.map(([hanzi, pinyin, fr, freq], id) => {
+  const chars = [...hanzi];
+  chars.forEach(charOf);
+  return { id, hanzi, pinyin, fr, freq: Math.min(+freq || 20000, 20000), strokes: chars.reduce((a, c) => a + (strokeCount[c] || 10), 0) };
+});
+
+// ---- Ordre d'apprentissage ----
+// Coût d'un mot = traits des caractères PAS ENCORE appris + pénalité de rareté.
+// Un mot dont les caractères sont déjà connus (学 -> 学生) devient donc « bon marché ».
+// À chaque étape on prend le mot le moins coûteux : on avance du plus facile/utile au plus dur.
+const known = new Set();
+const remaining = new Set(words.map(w => w.id));
+const order = [];
+const cost = w => {
+  const newChars = [...new Set(w.hanzi)].filter(c => !known.has(c));
+  const newStrokes = newChars.reduce((a, c) => a + (strokeCount[c] || 10), 0);
+  const rarity = 2.6 * Math.log2(w.freq + 1);
+  // limiter l'arrivée de mots « gratuits » mais rares, et les mots à 3 nouveaux caractères
+  return newStrokes + rarity + (newChars.length > 1 ? 3 * (newChars.length - 1) : 0) + (newChars.length === 0 ? 4 : 0);
+};
+while (remaining.size) {
+  let best = null, bestC = Infinity;
+  for (const id of remaining) { const c = cost(words[id]); if (c < bestC) { bestC = c; best = id; } }
+  remaining.delete(best);
+  order.push(best);
+  [...words[best].hanzi].forEach(c => known.add(c));
+}
+order.forEach((id, rank) => { words[id].rank = rank; words[id].lesson = Math.floor(rank / LESSON_SIZE) + 1; });
+
 fs.mkdirSync(path.join(root, '../src/data'), { recursive: true });
 fs.writeFileSync(path.join(root, '../src/data/hsk1.json'), JSON.stringify(words));
-const dataDir = path.dirname(require.resolve('hanzi-writer-data/package.json'));
+
 const outDir = path.join(root, '../public/strokes');
 fs.mkdirSync(outDir, { recursive: true });
-const chars = new Set(words.flatMap(w => [...w.hanzi]));
 const missing = [];
-for (const c of chars) {
-  const src = path.join(dataDir, `${c}.json`);
-  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(outDir, `${c}.json`));
-  else missing.push(c);
+for (const c of new Set(words.flatMap(w => [...w.hanzi]))) {
+  const src = charOf(c);
+  if (src) fs.copyFileSync(src, path.join(outDir, `${c}.json`)); else missing.push(c);
 }
-console.log(`${words.length} mots, ${chars.size} caractères, manquants : ${missing.join(' ') || 'aucun'}`);
+const nLessons = Math.ceil(words.length / LESSON_SIZE);
+console.log(`${words.length} mots, ${Object.keys(strokeCount).length} caractères, ${nLessons} leçons, manquants : ${missing.join(' ') || 'aucun'}`);
+if (process.argv.includes('--show')) {
+  for (let l = 1; l <= nLessons; l++) console.log(l, order.slice((l - 1) * LESSON_SIZE, l * LESSON_SIZE).map(i => words[i].hanzi).join(' '));
+}

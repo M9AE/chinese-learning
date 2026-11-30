@@ -175,3 +175,34 @@ h1, h2 { margin: 0; }
 textarea { width: 100%; min-height: 90px; border-radius: 12px; border: 1px solid var(--line); padding: 10px; font: 12px ui-monospace, monospace; background: var(--paper); margin-bottom: 10px; }
 .toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 99px; opacity: 0; transition: .25s; z-index: 50; font-size: 14px; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Parcours d'apprentissage ---------- */
+.tile.dim { opacity: .8; }
+.tile.wide .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.accent .d { font-family: var(--hz), var(--ui); font-size: 15px; letter-spacing: .05em; }
+.tabs { display: flex; background: var(--line); border-radius: 12px; padding: 3px; margin: 4px 0 10px; }
+.tabs a { flex: 1; text-align: center; padding: 8px; border-radius: 10px; font-size: 14px; color: var(--muted); }
+.tabs a.on { background: var(--card); color: var(--ink); font-weight: 600; }
+.lessons { list-style: none; margin: 0; padding: 0; }
+.lessons li a { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--line); }
+.lessons .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-weight: 650; font-size: 14px; flex-shrink: 0; }
+.lessons li.done .num { background: var(--green); color: #fff; }
+.lessons li.cur .num { background: var(--red); color: #fff; }
+.lessons li.cur a { background: var(--card); border-radius: 12px; }
+.lt { font-size: 13px; color: var(--muted); }
+.lhz { font-family: var(--hz); font-size: 20px; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lhz.big { font-size: 30px; white-space: normal; text-align: center; line-height: 1.5; }
+.lprog { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 52px; }
+.minibar { display: block; width: 52px; height: 5px; background: var(--line); border-radius: 9px; overflow: hidden; }
+.minibar i { display: block; height: 100%; background: var(--green); }
+.lesson-head { text-align: center; }
+.lesson-head .muted { margin: 6px 0 12px; }
+.words li.unseen .hz { color: var(--muted); }
+.say { font-size: 20px; width: 40px; height: 40px; border-radius: 50%; background: var(--red-soft); vertical-align: middle; margin-left: 6px; }
+.say.small { font-size: 15px; width: 30px; height: 30px; }
+.say:active { transform: scale(.92); }
+.learn-card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 12px; text-align: center; }
+.step-title { font-weight: 650; color: var(--ink); font-size: 15px; }
+.hz-inline { font-family: var(--hz); font-size: 18px; color: var(--ink); }
+.trace-link { margin: 14px auto 0; max-width: 280px; }
+.summary .big-hz { margin-bottom: 4px; }

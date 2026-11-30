@@ -11,7 +11,7 @@ import WORDS from './data/hsk1.json';
 export { WORDS };
 
 const KEY = 'hsk1-progress-v1';
-const SETTINGS_KEY = 'hsk1-settings-v1';
+const SETTINGS_KEY = 'hsk1-settings-v2';
 const DAY = 24 * 3600 * 1000;
 // Intervalle de révision (jours) selon la boîte de Leitner 0..5
 const INTERVALS = [0, 0.3, 1, 3, 7, 16];
@@ -34,7 +34,7 @@ function load(key, fallback) {
 }
 let progress = load(KEY, {});
 let settings = Object.assign(
-  { size: 10, pool: 'all', outline: false, pinyin: false },
+  { size: 10, pool: 'learned', outline: false, pinyin: false, sound: true },
   load(SETTINGS_KEY, {}),
 );
 
@@ -88,7 +88,8 @@ function shuffle(a) {
 export function buildSession(skill, size, pool = 'all') {
   const now = Date.now();
   let candidates = WORDS;
-  if (pool === 'single') candidates = WORDS.filter(w => [...w.hanzi].length === 1);
+  if (pool === 'learned') candidates = WORDS.filter(w => isLearned(w.id));
+  if (pool === 'single') candidates = WORDS.filter(w => isLearned(w.id) && [...w.hanzi].length === 1);
   if (pool === 'errors') candidates = WORDS.filter(w => rec(skill, w.id).ko > 0 && rec(skill, w.id).box < MASTERED_BOX);
   const due = [], fresh = [], rest = [];
   for (const w of candidates) {
@@ -116,6 +117,27 @@ export function distractors(word, n = 3) {
   }));
   scored.sort((a, b) => b.s - a.s);
   return scored.slice(0, n).map(x => x.w);
+}
+
+// ---------- Parcours d'apprentissage ----------
+export const BY_RANK = [...WORDS].sort((a, b) => a.rank - b.rank);
+export const LESSON_COUNT = Math.max(...WORDS.map(w => w.lesson));
+export function lessonWords(n) { return BY_RANK.filter(w => w.lesson === n); }
+export function isLearned(id) { return !!rec('learn', id).last; }
+export function markLearned(id) {
+  if (isLearned(id)) return;
+  (progress.learn ??= {})[id] = { box: 1, ok: 1, ko: 0, last: Date.now(), due: 0 };
+  save();
+}
+export function learnedCount() { return WORDS.filter(w => isLearned(w.id)).length; }
+export function lessonState(n) {
+  const ws = lessonWords(n);
+  const learned = ws.filter(w => isLearned(w.id)).length;
+  return { total: ws.length, learned, done: learned === ws.length, score: ws.reduce((a, w) => a + wordScore(w.id), 0) / ws.length };
+}
+export function currentLesson() {
+  for (let n = 1; n <= LESSON_COUNT; n++) if (!lessonState(n).done) return n;
+  return LESSON_COUNT;
 }
 
 export function resetProgress() { progress = {}; save(); }
