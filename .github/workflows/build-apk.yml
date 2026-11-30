@@ -3,7 +3,6 @@ name: Build APK
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -50,8 +49,9 @@ jobs:
           name: hanzi-hsk1-apk
           path: hanzi-hsk1.apk
 
-      - name: Release (sur tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      # Publie l'APK dans une Release à chaque commit : téléchargeable directement depuis le téléphone
+      - uses: softprops/action-gh-release@v2
         with:
+          tag_name: build-${{ github.run_number }}
+          name: 汉字 HSK 1 — build ${{ github.run_number }}
           files: hanzi-hsk1.apk
