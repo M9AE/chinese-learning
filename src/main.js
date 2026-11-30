@@ -41,7 +41,7 @@ let ttsWarned = false;
 function say(text) {
   speak(text, getSettings().rate || 0.8).catch(() => {
     if (ttsWarned) return; ttsWarned = true;
-    toast('Voix chinoise introuvable : Paramètres Android › Synthèse vocale › installe le chinois.', 4500);
+    toast('Son indisponible pour ce mot.', 3000);
   });
 }
 const sayBtn = (w, cls = '') => `<button class="say ${cls}" data-say="${esc(w.hanzi)}" aria-label="Écouter">🔊</button>`;
