@@ -1,3 +1,7 @@
+[![100% AI Generated](https://img.shields.io/badge/100%25-AI_Generated-blueviolet?style=for-the-badge&logo=openai&logoColor=white)](https://github.com)
+
+> **Note :** Ce projet a été intégralement conçu, développé et rédigé par une Intelligence Artificielle.
+
 # 汉字 HSK 1 — application d'entraînement (phase 1)
 
 Application Android perso pour maîtriser les 506 mots du **HSK 3.0 niveau 1**.
