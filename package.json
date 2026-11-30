@@ -20,6 +20,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
     "hanzi-writer-data": "^2.0.1",
+    "pinyin-pro": "^3.29.5",
     "vite": "^8.4.0"
   }
 }

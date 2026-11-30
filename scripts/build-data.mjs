@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { pinyin as pinyinPro } from 'pinyin-pro';
 const require = createRequire(import.meta.url);
 const root = path.dirname(new URL(import.meta.url).pathname);
 const LESSON_SIZE = 8;
@@ -20,10 +21,24 @@ const charOf = c => {
   return src;
 };
 
+// Découpe notre pinyin (tons du fichier, sandhi compris) en syllabes,
+// en s'appuyant sur pinyin-pro pour trouver les frontières.
+const base = s => s.replace(/[ǖǘǚǜü]/g, 'v').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/ü/g, 'v').toLowerCase();
+function syllables(hanzi, py) {
+  const clean = py.replace(/[\s'’-]/g, '');
+  if ([...hanzi].length === 1) return [clean];
+  let arr = pinyinPro(hanzi, { type: 'array', toneType: 'none', v: true });
+  if (base(arr.join('')) !== base(clean) && hanzi.endsWith('儿')) arr = [...arr.slice(0, -2), arr[arr.length - 2] + 'r'];
+  if (base(arr.join('')) !== base(clean)) { console.warn('Découpage impossible :', hanzi, py); return [clean]; }
+  const letters = [...clean]; const out = []; let i = 0;
+  for (const a of arr) { out.push(letters.slice(i, i + a.length).join('')); i += a.length; }
+  return out;
+}
+
 const words = rows.map(([hanzi, pinyin, fr, freq], id) => {
   const chars = [...hanzi];
   chars.forEach(charOf);
-  return { id, hanzi, pinyin, fr, freq: Math.min(+freq || 20000, 20000), strokes: chars.reduce((a, c) => a + (strokeCount[c] || 10), 0) };
+  return { id, hanzi, pinyin, syl: syllables(hanzi, pinyin), fr, freq: Math.min(+freq || 20000, 20000), strokes: chars.reduce((a, c) => a + (strokeCount[c] || 10), 0) };
 });
 
 // ---- Ordre d'apprentissage ----

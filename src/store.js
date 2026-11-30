@@ -19,13 +19,17 @@ export const MAX_BOX = 5;
 export const MASTERED_BOX = 4;
 
 export const SKILLS = {
-  'fr2zw.cards': { label: 'Fiches', short: 'Fiches' },
-  'fr2zw.qcm': { label: 'QCM', short: 'QCM' },
-  'fr2zw.write': { label: 'Écriture', short: 'Écrit' },
+  'fr2zw.cards': { label: 'Fiches', group: 'prod' },
+  'fr2zw.qcm': { label: 'QCM', group: 'prod' },
+  'fr2zw.write': { label: 'Écriture', group: 'prod' },
+  'zw2fr.cards': { label: 'Fiches', group: 'comp' },
+  'zw2fr.qcm': { label: 'QCM du sens', group: 'comp' },
+  'zw2fr.type': { label: 'Saisie en français', group: 'comp' },
+  'zw2fr.tone': { label: 'Pinyin & tons', group: 'comp' },
 };
+export const GROUPS = { prod: 'Français → chinois écrit', comp: 'Chinois écrit → français' };
 export const FUTURE_SKILLS = [
   { label: 'FR → chinois oral' },
-  { label: 'Compréhension écrite (chinois → FR)' },
   { label: 'Compréhension orale (chinois → FR)' },
 ];
 
@@ -34,7 +38,7 @@ function load(key, fallback) {
 }
 let progress = load(KEY, {});
 let settings = Object.assign(
-  { size: 10, pool: 'learned', outline: false, pinyin: false, sound: true },
+  { size: 10, pool: 'learned', outline: false, pinyin: false, sound: true, cpinyin: false },
   load(SETTINGS_KEY, {}),
 );
 
@@ -60,12 +64,16 @@ export function grade(skill, id, correct) {
   return r;
 }
 
-// Score de maîtrise d'un mot (0..1) pour la branche FR -> chinois écrit.
-// L'écriture compte double : c'est le vrai test.
-export function wordScore(id) {
+// Scores de maîtrise d'un mot (0..1). En production, l'écriture compte double.
+export function prodScore(id) {
   const c = rec('fr2zw.cards', id).box, q = rec('fr2zw.qcm', id).box, w = rec('fr2zw.write', id).box;
   return (c + q + 2 * w) / (4 * MAX_BOX);
 }
+export function compScore(id) {
+  const k = ['zw2fr.cards', 'zw2fr.qcm', 'zw2fr.type', 'zw2fr.tone'];
+  return k.reduce((a, s) => a + rec(s, id).box, 0) / (k.length * MAX_BOX);
+}
+export function wordScore(id) { return (prodScore(id) + compScore(id)) / 2; }
 
 export function stats() {
   const out = {};

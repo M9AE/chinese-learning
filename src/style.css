@@ -206,3 +206,34 @@ textarea { width: 100%; min-height: 90px; border-radius: 12px; border: 1px solid
 .hz-inline { font-family: var(--hz); font-size: 18px; color: var(--ink); }
 .trace-link { margin: 14px auto 0; max-width: 280px; }
 .summary .big-hz { margin-bottom: 4px; }
+
+/* ---------- Compréhension ---------- */
+.menu .tile:not(.wide) { min-height: 120px; }
+.lv2 { display: flex; gap: 6px; }
+.lv2 .minibar { width: 44px; }
+.legend span { width: 50px; }
+.hz-mid { font-family: var(--hz); font-size: 48px; }
+.fr-prompt.sm { font-size: 19px; margin-top: 8px; }
+.py.center { text-align: center; color: var(--red); margin-top: 4px; }
+.prompt-card .hz-big { text-align: center; }
+.options.list { grid-template-columns: 1fr; }
+.opt.fr-opt { min-height: 58px; padding: 12px 14px; align-items: flex-start; text-align: left; }
+.opt.fr-opt .fr-txt { font-size: 16px; font-weight: 550; }
+.options.done .opt.fr-opt .py { display: block; margin-top: 4px; }
+.type-form { width: 100%; }
+.type-in { width: 100%; font: inherit; font-size: 18px; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); }
+.type-in:focus { outline: none; border-color: var(--ink); }
+.result .actions { margin-top: 12px; }
+.result .actions .btn { margin-top: 0; }
+.tone-grid { display: flex; gap: 8px; justify-content: center; width: 100%; margin: 4px 0 12px; }
+.syl-col { flex: 1; max-width: 110px; display: flex; flex-direction: column; gap: 6px; }
+.syl-hz { font-family: var(--hz); font-size: 22px; text-align: center; min-height: 28px; }
+.tone-btn { border: 2px solid var(--line); background: var(--card); border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; }
+.tone-btn b { font-size: 19px; font-weight: 600; }
+.tone-btn small { font-size: 10px; color: var(--muted); }
+.tone-btn.sel { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.tone-btn.sel small { color: #cfc6b8; }
+.tone-grid.done .tone-btn.good { border-color: var(--green); background: var(--green-soft); color: var(--ink); }
+.tone-grid.done .tone-btn.bad { border-color: var(--red); background: var(--red-soft); color: var(--ink); }
+.tone-grid.done .tone-btn small { color: var(--muted); }
+.py.big { font-size: 22px; }

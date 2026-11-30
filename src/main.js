@@ -1,12 +1,13 @@
 import './style.css';
 import { App as CapApp } from '@capacitor/app';
 import {
-  WORDS, SKILLS, FUTURE_SKILLS, MAX_BOX, MASTERED_BOX, rec, grade, wordScore, stats, buildSession,
+  WORDS, SKILLS, GROUPS, FUTURE_SKILLS, prodScore, compScore, MAX_BOX, MASTERED_BOX, rec, grade, wordScore, stats, buildSession,
   distractors, getSettings, setSetting, resetProgress, exportProgress, importProgress,
   BY_RANK, LESSON_COUNT, lessonWords, isLearned, markLearned, learnedCount, lessonState, currentLesson,
 } from './store.js';
 import { quizChar, animateChar, staticChar, loadChar } from './writer.js';
 import { speak } from './tts.js';
+import { frClean, matchFr, toneOf, toneless, withTone } from './lang.js';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -90,16 +91,17 @@ function home() {
       <div class="level-title">Mots appris <small class="muted">/ ${WORDS.length}</small></div>
       <div class="level-row"><span>Maîtrise globale</span><b>${Math.round(s.score * 100)} %</b></div>
       <div class="level-row"><span>Écriture maîtrisée</span><b>${s['fr2zw.write'].mastered}</b></div>
-      <div class="level-row"><span>QCM maîtrisé</span><b>${s['fr2zw.qcm'].mastered}</b></div>
+      <div class="level-row"><span>Compréhension maîtrisée</span><b>${s['zw2fr.qcm'].mastered}</b></div>
+      <div class="level-row"><span>Tons maîtrisés</span><b>${s['zw2fr.tone'].mastered}</b></div>
     </div>
   </section>
   <nav class="menu">
     <a class="tile accent wide" href="#/learn/${cur}"><span class="ico">学</span><span class="t">${n ? 'Continuer' : 'Commencer'} : leçon ${cur}</span>
       <span class="d">${lessonWords(cur).map(w => w.hanzi).join(' ')}${cs.learned ? ` · ${cs.learned}/${cs.total} vus` : ''}</span></a>
     <a class="tile wide" href="#/list"><span class="ico">词</span><span class="t">Vocabulaire</span><span class="d">${LESSON_COUNT} leçons, du plus facile au plus difficile</span></a>
-    <a class="tile wide ${n ? '' : 'dim'}" href="#/trad"><span class="ico">译</span><span class="t">Traduction</span><span class="d">Français → chinois · sur tes ${n} mots appris</span></a>
-    <div class="tile off" aria-disabled="true"><span class="ico">听</span><span class="t">Compréhension</span><span class="d">bientôt</span></div>
-    <div class="tile off" aria-disabled="true"><span class="ico">问</span><span class="t">Questions</span><span class="d">bientôt</span></div>
+    <a class="tile ${n ? '' : 'dim'}" href="#/trad"><span class="ico">译</span><span class="t">Traduction</span><span class="d">Français → chinois</span></a>
+    <a class="tile ${n ? '' : 'dim'}" href="#/comp"><span class="ico">读</span><span class="t">Compréhension</span><span class="d">Chinois → français · pinyin & tons</span></a>
+    <div class="tile wide off" aria-disabled="true"><span class="ico">问</span><span class="t">Questions</span><span class="d">Répondre en chinois · bientôt</span></div>
   </nav>
   <a class="foot-link" href="#/backup">Sauvegarde de la progression</a>`;
 }
@@ -137,7 +139,7 @@ function wordRow(w) {
   return `<li class="${isLearned(w.id) ? '' : 'unseen'}"><a href="#/word/${w.id}">
     <span class="hz">${w.hanzi}</span>
     <span class="mid"><span class="py">${esc(w.pinyin)}</span><span class="fr">${esc(w.fr)}</span></span>
-    <span class="lv">${Object.keys(SKILLS).map(k => dots(rec(k, w.id).box)).join('')}</span>
+    <span class="lv2">${bar(prodScore(w.id))}${bar(compScore(w.id))}</span>
   </a></li>`;
 }
 
@@ -148,7 +150,7 @@ function allWords() {
   <div class="list-tools">
     <input class="search" type="search" placeholder="Chercher (français, pinyin, 汉字)" value="${esc(listState.q)}">
     ${chips('filter', [['all', 'Tous'], ['learned', 'Appris'], ['todo', 'À revoir'], ['new', 'Pas vus'], ['done', 'Maîtrisés']], listState.filter)}
-    <div class="legend"><span>Fiches</span><span>QCM</span><span>Écrit</span></div>
+    <div class="legend"><span>FR→中</span><span>中→FR</span></div>
   </div>
   <ul class="words"></ul>`;
   const ul = $('.words');
@@ -204,11 +206,14 @@ function word(id) {
     <div class="muted">Leçon ${w.lesson} · ${w.strokes} traits</div>
     <a class="btn trace-link" href="#/trace/${w.id}">S'entraîner à tracer</a>
   </section>
-  <section class="card skills">
-    <h2>Français → chinois écrit</h2>
-    ${Object.entries(SKILLS).map(([k, s]) => { const r = rec(k, w.id); return `
+  ${Object.entries(GROUPS).map(([g, title]) => `<section class="card skills">
+    <h2>${title}</h2>
+    ${Object.entries(SKILLS).filter(([, s]) => s.group === g).map(([k, s]) => { const r = rec(k, w.id); return `
       <div class="skill-row"><span class="name">${s.label}</span>${dots(r.box)}
       <span class="meta">${r.ok}✓ ${r.ko}✗ · ${r.last ? 'révision ' + fmt(r.due) : 'jamais vu'}</span></div>`; }).join('')}
+  </section>`).join('')}
+  <section class="card skills">
+    <h2>Bientôt</h2>
     ${FUTURE_SKILLS.map(f => `<div class="skill-row off"><span class="name">${f.label}</span><span class="meta">bientôt</span></div>`).join('')}
   </section>`;
   const replay = () => playAnim(app, w, size);
@@ -256,6 +261,47 @@ function tradEcrit() {
   bindChips(setSetting);
 }
 
+// ---------- Compréhension ----------
+function comp() {
+  const st = getSettings();
+  app.innerHTML = `${header('Compréhension')}
+  <p class="lead">Un mot chinois s'affiche : retrouve son sens et sa prononciation. Par défaut, seuls tes mots appris sont proposés.</p>
+  <a class="bubble wide" href="#/play/ccards">
+    <span class="ico">卡</span>
+    <span><span class="t">Travailler la compréhension</span><span class="d">Fiches : lis le caractère, dis-toi le sens et le pinyin, retourne la carte.</span></span>
+  </a>
+  <div class="bubble-row">
+    <a class="bubble" href="#/comp/ecrit"><span class="ico">读</span><span class="t">Chinois écrit</span><span class="d">Sens, saisie, tons</span></a>
+    <div class="bubble off" aria-disabled="true"><span class="ico">听</span><span class="t">Chinois oral</span><span class="d">bientôt</span></div>
+  </div>
+  <section class="card settings">
+    <h2>Séance</h2>
+    <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
+    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+    <div class="set"><span>Prononciation automatique</span>${chips('sound', [[true, 'Oui'], [false, 'Non']], st.sound)}</div>
+  </section>`;
+  bindChips(setSetting);
+}
+
+function compEcrit() {
+  const st = getSettings();
+  app.innerHTML = `${header('Chinois écrit', '#/comp')}
+  <p class="lead">Chinois écrit → français. Du plus simple au plus exigeant.</p>
+  <a class="bubble wide" href="#/play/cqcm"><span class="ico">选</span>
+    <span><span class="t">QCM du sens</span><span class="d">Choisir la bonne traduction parmi 4.</span></span></a>
+  <a class="bubble wide" href="#/play/ctype"><span class="ico">打</span>
+    <span><span class="t">Saisie en français</span><span class="d">Taper le sens toi-même. Les petites fautes de frappe sont tolérées.</span></span></a>
+  <a class="bubble wide accent" href="#/play/tones"><span class="ico">声</span>
+    <span><span class="t">Pinyin & tons</span><span class="d">Retrouver le ton de chaque syllabe (1, 2, 3, 4 ou neutre).</span></span></a>
+  <section class="card settings">
+    <h2>Options</h2>
+    <div class="set"><span>Pinyin à côté du caractère (QCM, saisie)</span>${chips('cpinyin', [[false, 'Non'], [true, 'Oui']], st.cpinyin)}</div>
+    <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
+    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+  </section>`;
+  bindChips(setSetting);
+}
+
 // ---------- Moteur d'étapes (séances, leçons, entraînement au tracé) ----------
 function stepper({ back, steps, onStep, onEnd }) {
   let idx = 0, stepCleanup = null;
@@ -295,6 +341,10 @@ const MODES = {
   cards: { skill: 'fr2zw.cards', back: '#/trad' },
   qcm: { skill: 'fr2zw.qcm', back: '#/trad/ecrit' },
   write: { skill: 'fr2zw.write', back: '#/trad/ecrit' },
+  ccards: { skill: 'zw2fr.cards', back: '#/comp' },
+  cqcm: { skill: 'zw2fr.qcm', back: '#/comp/ecrit' },
+  ctype: { skill: 'zw2fr.type', back: '#/comp/ecrit' },
+  tones: { skill: 'zw2fr.tone', back: '#/comp/ecrit' },
 };
 
 function play(mode) {
@@ -454,6 +504,120 @@ const RENDER = {
     const st = getSettings();
     return traceUI(stage, w, { outline: st.outline, showPinyin: st.pinyin }, done);
   },
+
+  // ----- Compréhension : chinois écrit -> français -----
+  ccards(stage, w, done) {
+    stage.innerHTML = `
+      <p class="instr">Quel est le sens ? Et le pinyin ? Puis retourne la carte.</p>
+      <div class="flip" role="button" tabindex="0" aria-label="Retourner la carte"><div class="card3d">
+        <div class="face f-front"><div class="hz-big">${w.hanzi}</div><div class="hint">touche pour retourner</div></div>
+        <div class="face f-back"><div class="hz-mid">${w.hanzi}</div><div class="py">${esc(w.pinyin)} ${sayBtn(w, 'small')}</div><div class="fr-prompt sm">${esc(w.fr)}</div></div>
+      </div></div>
+      <div class="actions verdict hidden"><button class="btn ko">J'avais faux</button><button class="btn ok">J'avais juste</button></div>`;
+    let turning = false, spoken = false;
+    $('.flip', stage).addEventListener('click', () => {
+      if (turning) return; turning = true;
+      const c = $('.card3d', stage), v = $('.verdict', stage);
+      c.classList.add('turning');
+      setTimeout(() => {
+        c.classList.toggle('flipped'); c.classList.remove('turning'); turning = false;
+        v?.classList.remove('hidden');
+        if (!spoken && c.classList.contains('flipped')) { spoken = true; autoSay(w); }
+      }, 170);
+    });
+    $('.ok', stage).addEventListener('click', () => done(true));
+    $('.ko', stage).addEventListener('click', () => done(false));
+  },
+
+  cqcm(stage, w, done) {
+    const st = getSettings();
+    const opts = shuffle([w, ...distractors(w)]);
+    stage.innerHTML = `
+      <p class="instr">Que veut dire ce mot ?</p>
+      <div class="prompt-card"><div class="hz-big">${w.hanzi}</div>${st.cpinyin ? `<div class="py center">${esc(w.pinyin)}</div>` : ''}</div>
+      <div class="options list">${opts.map(o => `<button class="opt fr-opt" data-id="${o.id}"><span class="fr-txt">${esc(frClean(o.fr))}</span><span class="py">${o.hanzi} · ${esc(o.pinyin)}</span></button>`).join('')}</div>
+      <div class="actions hidden"><button class="btn next">Suivant</button></div>`;
+    let timer;
+    $('.options', stage).addEventListener('click', e => {
+      const b = e.target.closest('.opt'); if (!b || stage.querySelector('.options.done')) return;
+      const correct = +b.dataset.id === w.id;
+      $('.options', stage).classList.add('done');
+      $$('.opt', stage).forEach(x => { if (+x.dataset.id === w.id) x.classList.add('good'); });
+      if (!correct) b.classList.add('bad');
+      autoSay(w);
+      if (correct) timer = setTimeout(() => done(true), 1300);
+      else { $('.actions', stage).classList.remove('hidden'); $('.next', stage).addEventListener('click', () => done(false)); }
+    });
+    return () => clearTimeout(timer);
+  },
+
+  ctype(stage, w, done) {
+    const st = getSettings();
+    stage.innerHTML = `
+      <p class="instr">Écris le sens en français.</p>
+      <div class="prompt-card"><div class="hz-big">${w.hanzi}</div>${st.cpinyin ? `<div class="py center">${esc(w.pinyin)}</div>` : ''}</div>
+      <form class="type-form" autocomplete="off">
+        <input class="type-in" type="text" placeholder="Ta réponse" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
+      </form>
+      <div class="result hidden"></div>`;
+    const input = $('.type-in', stage);
+    setTimeout(() => input.focus(), 50);
+    function finish(given) {
+      const ok = given !== null && matchFr(given, frClean(w.fr));
+      $('.type-form', stage).classList.add('hidden');
+      const res = $('.result', stage);
+      res.innerHTML = `<div class="verdict-line ${ok ? 'ok' : 'ko'}">${ok ? '✓ Correct !' : given === null ? 'Réponse' : '✗ Pas tout à fait'}</div>
+        ${given ? `<div class="muted">Ta réponse : « ${esc(given)} »</div>` : ''}
+        <div class="answer"><span class="py">${esc(w.pinyin)}</span>${sayBtn(w, 'small')}</div>
+        <div class="fr-prompt sm">${esc(w.fr)}</div>
+        <div class="actions">${!ok && given ? '<button class="btn ghost accept">J\'avais juste</button>' : ''}<button class="btn next">Suivant</button></div>`;
+      res.classList.remove('hidden');
+      autoSay(w);
+      $('.next', res).addEventListener('click', () => done(ok));
+      $('.accept', res)?.addEventListener('click', () => done(true));
+    }
+    $('.type-form', stage).addEventListener('submit', e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.blur(); finish(v); } });
+    $('.idk', stage).addEventListener('click', () => finish(null));
+  },
+
+  tones(stage, w, done) {
+    const syl = w.syl, picks = syl.map(() => 0);
+    const names = { 1: '1er', 2: '2e', 3: '3e', 4: '4e', 5: 'neutre' };
+    stage.innerHTML = `
+      <p class="instr">Choisis le ton de chaque syllabe.</p>
+      <div class="prompt-card compact"><div class="hz-big">${w.hanzi}</div><div class="hint">${esc(frClean(w.fr))}</div></div>
+      <div class="tone-grid">${syl.map((s, i) => { const b = toneless(s); return `
+        <div class="syl-col" data-i="${i}"><div class="syl-hz">${[...w.hanzi][i] && syl.length === [...w.hanzi].length ? [...w.hanzi][i] : ''}</div>
+          ${[1, 2, 3, 4, 5].map(t => `<button class="tone-btn" data-t="${t}"><b>${withTone(b, t)}</b><small>${names[t]}</small></button>`).join('')}
+        </div>`; }).join('')}</div>
+      <div class="actions"><button class="btn check" disabled>Valider</button></div>
+      <div class="result hidden"></div>`;
+    $('.tone-grid', stage).addEventListener('click', e => {
+      const b = e.target.closest('.tone-btn'); if (!b || stage.querySelector('.tone-grid.done')) return;
+      const col = b.closest('.syl-col'), i = +col.dataset.i;
+      picks[i] = +b.dataset.t;
+      $$('.tone-btn', col).forEach(x => x.classList.toggle('sel', x === b));
+      $('.check', stage).disabled = picks.some(p => !p);
+    });
+    $('.check', stage).addEventListener('click', () => {
+      const grid = $('.tone-grid', stage); grid.classList.add('done');
+      let ok = true;
+      syl.forEach((s, i) => {
+        const t = toneOf(s), col = $(`.syl-col[data-i="${i}"]`, stage);
+        $(`.tone-btn[data-t="${t}"]`, col).classList.add('good');
+        if (picks[i] !== t) { ok = false; $(`.tone-btn[data-t="${picks[i]}"]`, col).classList.add('bad'); }
+      });
+      $('.check', stage).closest('.actions').classList.add('hidden');
+      const res = $('.result', stage);
+      res.innerHTML = `<div class="verdict-line ${ok ? 'ok' : 'ko'}">${ok ? '✓ Tous les tons sont justes !' : '✗ Pas tout à fait'}</div>
+        <div class="answer"><span class="py big">${esc(w.pinyin)}</span>${sayBtn(w, 'small')}</div>
+        <button class="btn next">Suivant</button>`;
+      res.classList.remove('hidden');
+      say(w.hanzi);
+      $('.next', res).addEventListener('click', () => done(ok));
+    });
+  },
 };
 
 // ---------- Apprendre une leçon ----------
@@ -582,6 +746,8 @@ function render() {
   else if (p0 === 'trace') cleanup = traceWord(p1) || null;
   else if (p0 === 'word') word(p1);
   else if (p0 === 'trad' && p1 === 'ecrit') tradEcrit();
+  else if (p0 === 'comp' && p1 === 'ecrit') compEcrit();
+  else if (p0 === 'comp') comp();
   else if (p0 === 'trad') trad();
   else if (p0 === 'play') cleanup = play(p1) || null;
   else if (p0 === 'backup') backup();
