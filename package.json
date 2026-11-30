@@ -1,0 +1,24 @@
+{
+  "name": "hanzi-hsk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "data": "node scripts/build-data.mjs",
+    "android": "node scripts/build-data.mjs && vite build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "hanzi-writer": "^3.7.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "hanzi-writer-data": "^2.0.1",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "appId": "fr.hanzi.hsk1",
+  "appName": "汉字 HSK 1",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#f6f1e8" }
+}
