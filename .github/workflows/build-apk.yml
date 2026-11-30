@@ -22,6 +22,25 @@ jobs:
       - name: Dépendances JS
         run: npm ci
 
+      # Prononciation de chaque mot en MP3, embarquée dans l'appli (voir scripts/gen-audio.py)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache des sons
+        uses: actions/cache@v4
+        with:
+          path: public/audio
+          key: audio-${{ hashFiles('scripts/hsk1_fr.tsv', 'scripts/gen-audio.py') }}
+          restore-keys: audio-
+
+      - name: Prononciations (MP3)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          pip install edge-tts gTTS
+          python scripts/gen-audio.py
+
       - name: Données HSK + build web
         run: |
           node scripts/build-data.mjs
