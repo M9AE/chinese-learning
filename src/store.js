@@ -26,19 +26,24 @@ export const SKILLS = {
   'zw2fr.qcm': { label: 'QCM du sens', group: 'comp' },
   'zw2fr.type': { label: 'Saisie en français', group: 'comp' },
   'zw2fr.tone': { label: 'Pinyin & tons', group: 'comp' },
+  'zo2fr.cards': { label: 'Fiches audio', group: 'oralc' },
+  'zo2fr.qcm': { label: 'QCM à l\'écoute', group: 'oralc' },
+  'zo2fr.hz': { label: 'Son → caractère', group: 'oralc' },
+  'fr2zo.say': { label: 'Dire le mot', group: 'oralp', weight: 2 },
+  'fr2zo.repeat': { label: 'Répéter', group: 'oralp' },
 };
-export const GROUPS = { prod: 'Français → chinois écrit', comp: 'Chinois écrit → français' };
-export const FUTURE_SKILLS = [
-  { label: 'FR → chinois oral' },
-  { label: 'Compréhension orale (chinois → FR)' },
-];
+export const GROUPS = {
+  prod: 'Français → chinois écrit', comp: 'Chinois écrit → français',
+  oralc: 'Chinois oral → français', oralp: 'Français → chinois oral',
+};
+export const FUTURE_SKILLS = [{ label: 'Questions / réponses' }];
 
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 let progress = load(KEY, {});
 let settings = Object.assign(
-  { size: 10, pool: 'learned', outline: false, pinyin: false, sound: true, cpinyin: false },
+  { size: 10, pool: 'learned', outline: false, pinyin: false, sound: true, cpinyin: false, rate: 0.8 },
   load(SETTINGS_KEY, {}),
 );
 
@@ -64,16 +69,20 @@ export function grade(skill, id, correct) {
   return r;
 }
 
-// Scores de maîtrise d'un mot (0..1). En production, l'écriture compte double.
-export function prodScore(id) {
-  const c = rec('fr2zw.cards', id).box, q = rec('fr2zw.qcm', id).box, w = rec('fr2zw.write', id).box;
-  return (c + q + 2 * w) / (4 * MAX_BOX);
+// Scores de maîtrise d'un mot (0..1), par groupe. L'écriture et « dire le mot » comptent double.
+const W8 = { 'fr2zw.write': 2 };
+export function groupScore(g, id) {
+  let sum = 0, tot = 0;
+  for (const [k, s] of Object.entries(SKILLS)) if (s.group === g) {
+    const w = s.weight ?? W8[k] ?? 1; sum += w * rec(k, id).box; tot += w * MAX_BOX;
+  }
+  return tot ? sum / tot : 0;
 }
-export function compScore(id) {
-  const k = ['zw2fr.cards', 'zw2fr.qcm', 'zw2fr.type', 'zw2fr.tone'];
-  return k.reduce((a, s) => a + rec(s, id).box, 0) / (k.length * MAX_BOX);
-}
-export function wordScore(id) { return (prodScore(id) + compScore(id)) / 2; }
+export const prodScore = id => groupScore('prod', id);
+export const compScore = id => groupScore('comp', id);
+export const writtenScore = id => (prodScore(id) + compScore(id)) / 2;
+export const oralScore = id => (groupScore('oralc', id) + groupScore('oralp', id)) / 2;
+export function wordScore(id) { return (writtenScore(id) + oralScore(id)) / 2; }
 
 export function stats() {
   const out = {};

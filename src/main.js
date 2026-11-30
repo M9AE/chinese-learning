@@ -1,13 +1,14 @@
 import './style.css';
 import { App as CapApp } from '@capacitor/app';
 import {
-  WORDS, SKILLS, GROUPS, FUTURE_SKILLS, prodScore, compScore, MAX_BOX, MASTERED_BOX, rec, grade, wordScore, stats, buildSession,
+  WORDS, SKILLS, GROUPS, FUTURE_SKILLS, writtenScore, oralScore, MAX_BOX, MASTERED_BOX, rec, grade, wordScore, stats, buildSession,
   distractors, getSettings, setSetting, resetProgress, exportProgress, importProgress,
   BY_RANK, LESSON_COUNT, lessonWords, isLearned, markLearned, learnedCount, lessonState, currentLesson,
 } from './store.js';
 import { quizChar, animateChar, staticChar, loadChar } from './writer.js';
 import { speak } from './tts.js';
-import { frClean, matchFr, toneOf, toneless, withTone } from './lang.js';
+import { frClean, matchFr, toneOf, toneless, withTone, compareSpeech } from './lang.js';
+import { listen, stopListening, sttMessage } from './stt.js';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -38,7 +39,7 @@ function toast(msg, ms = 2200) {
 // ---------- Prononciation ----------
 let ttsWarned = false;
 function say(text) {
-  speak(text).catch(() => {
+  speak(text, getSettings().rate || 0.8).catch(() => {
     if (ttsWarned) return; ttsWarned = true;
     toast('Voix chinoise introuvable : Paramètres Android › Synthèse vocale › installe le chinois.', 4500);
   });
@@ -71,7 +72,7 @@ function bindChips(onChange) {
   $$('.chips').forEach(g => g.addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
     $$('.chip', g).forEach(x => x.classList.toggle('on', x === b));
-    const raw = b.dataset.v; const v = /^\d+$/.test(raw) ? +raw : raw === 'true' ? true : raw === 'false' ? false : raw;
+    const raw = b.dataset.v; const v = /^\d+(\.\d+)?$/.test(raw) ? +raw : raw === 'true' ? true : raw === 'false' ? false : raw;
     onChange(g.dataset.name, v);
   }));
 }
@@ -91,16 +92,17 @@ function home() {
       <div class="level-title">Mots appris <small class="muted">/ ${WORDS.length}</small></div>
       <div class="level-row"><span>Maîtrise globale</span><b>${Math.round(s.score * 100)} %</b></div>
       <div class="level-row"><span>Écriture maîtrisée</span><b>${s['fr2zw.write'].mastered}</b></div>
-      <div class="level-row"><span>Compréhension maîtrisée</span><b>${s['zw2fr.qcm'].mastered}</b></div>
-      <div class="level-row"><span>Tons maîtrisés</span><b>${s['zw2fr.tone'].mastered}</b></div>
+      <div class="level-row"><span>Compréhension écrite</span><b>${s['zw2fr.qcm'].mastered}</b></div>
+      <div class="level-row"><span>Compréhension orale</span><b>${s['zo2fr.qcm'].mastered}</b></div>
+      <div class="level-row"><span>Mots dits à l'oral</span><b>${s['fr2zo.say'].mastered}</b></div>
     </div>
   </section>
   <nav class="menu">
     <a class="tile accent wide" href="#/learn/${cur}"><span class="ico">学</span><span class="t">${n ? 'Continuer' : 'Commencer'} : leçon ${cur}</span>
       <span class="d">${lessonWords(cur).map(w => w.hanzi).join(' ')}${cs.learned ? ` · ${cs.learned}/${cs.total} vus` : ''}</span></a>
     <a class="tile wide" href="#/list"><span class="ico">词</span><span class="t">Vocabulaire</span><span class="d">${LESSON_COUNT} leçons, du plus facile au plus difficile</span></a>
-    <a class="tile ${n ? '' : 'dim'}" href="#/trad"><span class="ico">译</span><span class="t">Traduction</span><span class="d">Français → chinois</span></a>
-    <a class="tile ${n ? '' : 'dim'}" href="#/comp"><span class="ico">读</span><span class="t">Compréhension</span><span class="d">Chinois → français · pinyin & tons</span></a>
+    <a class="tile ${n ? '' : 'dim'}" href="#/trad"><span class="ico">译</span><span class="t">Traduction</span><span class="d">Français → chinois · écrit et oral</span></a>
+    <a class="tile ${n ? '' : 'dim'}" href="#/comp"><span class="ico">读</span><span class="t">Compréhension</span><span class="d">Chinois → français · lu et entendu</span></a>
     <div class="tile wide off" aria-disabled="true"><span class="ico">问</span><span class="t">Questions</span><span class="d">Répondre en chinois · bientôt</span></div>
   </nav>
   <a class="foot-link" href="#/backup">Sauvegarde de la progression</a>`;
@@ -139,7 +141,7 @@ function wordRow(w) {
   return `<li class="${isLearned(w.id) ? '' : 'unseen'}"><a href="#/word/${w.id}">
     <span class="hz">${w.hanzi}</span>
     <span class="mid"><span class="py">${esc(w.pinyin)}</span><span class="fr">${esc(w.fr)}</span></span>
-    <span class="lv2">${bar(prodScore(w.id))}${bar(compScore(w.id))}</span>
+    <span class="lv2">${bar(writtenScore(w.id))}${bar(oralScore(w.id))}</span>
   </a></li>`;
 }
 
@@ -150,7 +152,7 @@ function allWords() {
   <div class="list-tools">
     <input class="search" type="search" placeholder="Chercher (français, pinyin, 汉字)" value="${esc(listState.q)}">
     ${chips('filter', [['all', 'Tous'], ['learned', 'Appris'], ['todo', 'À revoir'], ['new', 'Pas vus'], ['done', 'Maîtrisés']], listState.filter)}
-    <div class="legend"><span>FR→中</span><span>中→FR</span></div>
+    <div class="legend"><span>Écrit</span><span>Oral</span></div>
   </div>
   <ul class="words"></ul>`;
   const ul = $('.words');
@@ -232,7 +234,7 @@ function trad() {
   </a>
   <div class="bubble-row">
     <a class="bubble" href="#/trad/ecrit"><span class="ico">写</span><span class="t">Chinois écrit</span><span class="d">QCM ou écriture au doigt</span></a>
-    <div class="bubble off" aria-disabled="true"><span class="ico">说</span><span class="t">Chinois oral</span><span class="d">bientôt</span></div>
+    <a class="bubble" href="#/trad/oral"><span class="ico">说</span><span class="t">Chinois oral</span><span class="d">Dire le mot au micro</span></a>
   </div>
   <section class="card settings">
     <h2>Séance</h2>
@@ -272,7 +274,7 @@ function comp() {
   </a>
   <div class="bubble-row">
     <a class="bubble" href="#/comp/ecrit"><span class="ico">读</span><span class="t">Chinois écrit</span><span class="d">Sens, saisie, tons</span></a>
-    <div class="bubble off" aria-disabled="true"><span class="ico">听</span><span class="t">Chinois oral</span><span class="d">bientôt</span></div>
+    <a class="bubble" href="#/comp/oral"><span class="ico">听</span><span class="t">Chinois oral</span><span class="d">Écouter et comprendre</span></a>
   </div>
   <section class="card settings">
     <h2>Séance</h2>
@@ -298,6 +300,48 @@ function compEcrit() {
     <div class="set"><span>Pinyin à côté du caractère (QCM, saisie)</span>${chips('cpinyin', [[false, 'Non'], [true, 'Oui']], st.cpinyin)}</div>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
     <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+  </section>`;
+  bindChips(setSetting);
+}
+
+const RATE_CHIPS = [[0.8, 'Normale'], [0.55, 'Lente']];
+function compOral() {
+  const st = getSettings();
+  app.innerHTML = `${header('Chinois oral', '#/comp')}
+  <p class="lead">Chinois oral → français. Le mot est prononcé, sans le voir écrit.</p>
+  <a class="bubble wide" href="#/play/ocards"><span class="ico">卡</span>
+    <span><span class="t">Fiches audio</span><span class="d">Écoute, comprends, retourne la carte.</span></span></a>
+  <a class="bubble wide" href="#/play/oqcm"><span class="ico">听</span>
+    <span><span class="t">QCM à l'écoute</span><span class="d">Choisir le sens parmi 4 traductions.</span></span></a>
+  <a class="bubble wide accent" href="#/play/ohz"><span class="ico">音</span>
+    <span><span class="t">Son → caractère</span><span class="d">Reconnaître le caractère entendu parmi 4.</span></span></a>
+  <section class="card settings">
+    <h2>Options</h2>
+    <div class="set"><span>Vitesse de la voix</span>${chips('rate', RATE_CHIPS, st.rate)}</div>
+    <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
+    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+  </section>`;
+  bindChips(setSetting);
+}
+
+function tradOral() {
+  const st = getSettings();
+  app.innerHTML = `${header('Chinois oral', '#/trad')}
+  <p class="lead">Français → chinois oral. Touche le micro et dis le mot en chinois.</p>
+  <a class="bubble wide accent" href="#/play/say"><span class="ico">说</span>
+    <span><span class="t">Dire le mot</span><span class="d">Un mot français s'affiche : prononce-le en chinois.</span></span></a>
+  <a class="bubble wide" href="#/play/repeat"><span class="ico">跟</span>
+    <span><span class="t">Répéter après l'écoute</span><span class="d">Écoute le mot, lis-le, répète-le : idéal pour débuter.</span></span></a>
+  <section class="card settings">
+    <h2>Options</h2>
+    <div class="set"><span>Vitesse de la voix</span>${chips('rate', RATE_CHIPS, st.rate)}</div>
+    <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
+    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+  </section>
+  <section class="card info">
+    <h2>Bon à savoir</h2>
+    <p>La reconnaissance vocale vérifie surtout que le mot est compris. Si elle reconnaît le même son avec d'autres caractères (他 / 她), c'est accepté. Si les syllabes sont bonnes mais pas le ton, elle te le signale.</p>
+    <p><b>Avant de partir en Chine :</b> les services Google n'y fonctionnent pas sans VPN. Télécharge la reconnaissance vocale <b>hors ligne</b> en chinois : appli Google › Paramètres › Voix › Reconnaissance vocale hors connexion › 中文 (普通话).</p>
   </section>`;
   bindChips(setSetting);
 }
@@ -345,6 +389,11 @@ const MODES = {
   cqcm: { skill: 'zw2fr.qcm', back: '#/comp/ecrit' },
   ctype: { skill: 'zw2fr.type', back: '#/comp/ecrit' },
   tones: { skill: 'zw2fr.tone', back: '#/comp/ecrit' },
+  ocards: { skill: 'zo2fr.cards', back: '#/comp/oral' },
+  oqcm: { skill: 'zo2fr.qcm', back: '#/comp/oral' },
+  ohz: { skill: 'zo2fr.hz', back: '#/comp/oral' },
+  say: { skill: 'fr2zo.say', back: '#/trad/oral' },
+  repeat: { skill: 'fr2zo.repeat', back: '#/trad/oral' },
 };
 
 function play(mode) {
@@ -618,7 +667,133 @@ const RENDER = {
       $('.next', res).addEventListener('click', () => done(ok));
     });
   },
+
+  // ----- Compréhension orale : chinois oral -> français -----
+  ocards(stage, w, done) {
+    stage.innerHTML = `
+      <p class="instr">Écoute. Que veut dire ce mot ? Puis retourne la carte.</p>
+      <div class="flip" role="button" tabindex="0" aria-label="Retourner la carte"><div class="card3d">
+        <div class="face f-front">${playBtn(w)}<div class="hint">touche la carte pour retourner</div></div>
+        <div class="face f-back"><div class="hz-mid">${w.hanzi}</div><div class="py">${esc(w.pinyin)} ${sayBtn(w, 'small')}</div><div class="fr-prompt sm">${esc(w.fr)}</div></div>
+      </div></div>
+      <div class="actions verdict hidden"><button class="btn ko">J'avais faux</button><button class="btn ok">J'avais juste</button></div>`;
+    say(w.hanzi);
+    let turning = false;
+    $('.flip', stage).addEventListener('click', e => {
+      if (e.target.closest('.play-big') || turning) return; turning = true;
+      const c = $('.card3d', stage), v = $('.verdict', stage);
+      c.classList.add('turning');
+      setTimeout(() => { c.classList.toggle('flipped'); c.classList.remove('turning'); turning = false; v?.classList.remove('hidden'); }, 170);
+    });
+    $('.ok', stage).addEventListener('click', () => done(true));
+    $('.ko', stage).addEventListener('click', () => done(false));
+  },
+
+  oqcm(stage, w, done) {
+    const opts = shuffle([w, ...distractors(w)]);
+    stage.innerHTML = `
+      <p class="instr">Écoute : que veut dire ce mot ?</p>
+      <div class="prompt-card listen">${playBtn(w)}<div class="reveal hidden"><span class="hz-mid">${w.hanzi}</span> <span class="py">${esc(w.pinyin)}</span></div></div>
+      <div class="options list">${opts.map(o => `<button class="opt fr-opt" data-id="${o.id}"><span class="fr-txt">${esc(frClean(o.fr))}</span><span class="py">${o.hanzi} · ${esc(o.pinyin)}</span></button>`).join('')}</div>
+      <div class="actions hidden"><button class="btn next">Suivant</button></div>`;
+    say(w.hanzi);
+    return choiceLogic(stage, w, done);
+  },
+
+  ohz(stage, w, done) {
+    // pas d'homophones parmi les propositions : à l'oral ils seraient indiscernables
+    const same = o => toneless(o.pinyin) === toneless(w.pinyin);
+    let others = distractors(w, 8).filter(o => !same(o)).slice(0, 3);
+    const opts = shuffle([w, ...others]);
+    stage.innerHTML = `
+      <p class="instr">Écoute : quel est ce mot ?</p>
+      <div class="prompt-card listen">${playBtn(w)}</div>
+      <div class="options">${opts.map(o => `<button class="opt" data-id="${o.id}"><span class="hz">${o.hanzi}</span><span class="py">${esc(o.pinyin)}</span><span class="fr">${esc(frClean(o.fr))}</span></button>`).join('')}</div>
+      <div class="actions hidden"><button class="btn next">Suivant</button></div>`;
+    say(w.hanzi);
+    return choiceLogic(stage, w, done);
+  },
+
+  // ----- Parler : français -> chinois oral -----
+  say(stage, w, done) { return speakUI(stage, w, 'say', done); },
+  repeat(stage, w, done) { return speakUI(stage, w, 'repeat', done); },
 };
+
+function playBtn(w) {
+  return `<button class="play-big say" data-say="${esc(w.hanzi)}" aria-label="Écouter"><span>🔊</span><small>Réécouter</small></button>`;
+}
+
+// Logique commune des QCM « à l'écoute »
+function choiceLogic(stage, w, done) {
+  let timer;
+  $('.options', stage).addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b || stage.querySelector('.options.done')) return;
+    const correct = +b.dataset.id === w.id;
+    $('.options', stage).classList.add('done');
+    $('.reveal', stage)?.classList.remove('hidden');
+    $$('.opt', stage).forEach(x => { if (+x.dataset.id === w.id) x.classList.add('good'); });
+    if (!correct) b.classList.add('bad');
+    if (correct) timer = setTimeout(() => done(true), 1300);
+    else { $('.actions', stage).classList.remove('hidden'); $('.next', stage).addEventListener('click', () => done(false)); }
+  });
+  return () => clearTimeout(timer);
+}
+
+// Exercice au micro. mode 'say' : on voit le français ; mode 'repeat' : on voit et entend le mot.
+function speakUI(stage, w, mode, done) {
+  const st = getSettings();
+  let listening = false, closed = false, tries = 0;
+  stage.innerHTML = mode === 'say' ? `
+      <p class="instr">Dis ce mot en chinois.</p>
+      <div class="prompt-card"><div class="fr-prompt">${esc(w.fr)}</div><div class="hint">${charsLabel(nChars(w))}${st.pinyin ? ` · <b>${esc(w.pinyin)}</b>` : ''}</div></div>`
+    : `
+      <p class="instr">Écoute, puis répète.</p>
+      <div class="prompt-card"><div class="hz-big">${w.hanzi}</div><div class="py center big">${esc(w.pinyin)} ${sayBtn(w)}</div><div class="hint">${esc(frClean(w.fr))}</div></div>`;
+  stage.innerHTML += `
+      <button class="mic" aria-label="Parler"><span class="mic-ico">🎤</span></button>
+      <div class="mic-status">Touche le micro puis parle</div>
+      <div class="result hidden"></div>`;
+  if (mode === 'repeat') say(w.hanzi);
+  const mic = $('.mic', stage), status = $('.mic-status', stage), res = $('.result', stage);
+  mic.addEventListener('click', async () => {
+    if (listening) { stopListening(); return; }
+    listening = true; mic.classList.add('on'); status.textContent = "J'écoute… parle maintenant"; res.classList.add('hidden');
+    let r;
+    try { r = compareSpeech(w, await listen()); }
+    catch (e) { r = { level: 'error', msg: sttMessage(e) }; }
+    listening = false; if (closed) return;
+    mic.classList.remove('on');
+    if (r.level === 'none' || r.level === 'error') { status.textContent = r.msg || "Je n'ai rien entendu. Touche le micro et réessaie."; return; }
+    tries++;
+    status.textContent = '';
+    show(r);
+  });
+  function show(r) {
+    const ok = r.level === 'exact' || r.level === 'homophone';
+    const verdict = {
+      exact: '✓ Parfait !',
+      homophone: '✓ Bien prononcé',
+      tones: '≈ Syllabes justes, ton à revoir',
+      miss: '✗ Ce n\'est pas ce mot',
+    }[r.level];
+    const note = {
+      exact: '',
+      homophone: `Compris comme « ${r.heard} » : même prononciation.`,
+      tones: `Compris comme « ${r.heard} » (${esc(r.heardPinyin)}). Écoute bien le ton attendu.`,
+      miss: `Compris : « ${esc(r.heard)} » (${esc(r.heardPinyin)}).`,
+    }[r.level];
+    res.innerHTML = `<div class="verdict-line ${ok ? 'ok' : 'ko'}">${verdict}</div>
+      ${note ? `<div class="muted">${note}</div>` : ''}
+      <div class="answer"><span class="hz">${w.hanzi}</span><span class="py">${esc(w.pinyin)}</span>${sayBtn(w, 'small')}</div>
+      <div class="actions">${ok ? '' : '<button class="btn ghost retry">Réessayer</button>'}${!ok ? '<button class="btn ghost accept">J\'avais juste</button>' : ''}<button class="btn next">Suivant</button></div>`;
+    res.classList.remove('hidden');
+    if (!ok) say(w.hanzi);
+    $('.next', res).addEventListener('click', () => done(ok && tries === 1));
+    $('.accept', res)?.addEventListener('click', () => done(true));
+    $('.retry', res)?.addEventListener('click', () => { res.classList.add('hidden'); status.textContent = 'Touche le micro puis parle'; });
+  }
+  return () => { closed = true; if (listening) stopListening(); };
+}
 
 // ---------- Apprendre une leçon ----------
 // Pour chaque mot : 1. découverte (animation + son)  2. tracé avec modèle  3. tracé de mémoire.
@@ -747,6 +922,8 @@ function render() {
   else if (p0 === 'word') word(p1);
   else if (p0 === 'trad' && p1 === 'ecrit') tradEcrit();
   else if (p0 === 'comp' && p1 === 'ecrit') compEcrit();
+  else if (p0 === 'comp' && p1 === 'oral') compOral();
+  else if (p0 === 'trad' && p1 === 'oral') tradOral();
   else if (p0 === 'comp') comp();
   else if (p0 === 'trad') trad();
   else if (p0 === 'play') cleanup = play(p1) || null;

@@ -62,3 +62,44 @@ export function withTone(base, tone) {
   if (i < 0) return base;
   return (base.slice(0, i + 1) + MARK_OF[tone] + base.slice(i + 1)).normalize('NFC');
 }
+
+// ---------- Comparaison de la parole reconnue ----------
+import { pinyin as pinyinPro } from 'pinyin-pro';
+const keepHan = s => (s || '').replace(/[^一-鿿]/g, '');
+// Tons attendus du mot (notre pinyin, sandhi compris) ; 5 = neutre.
+function expectedTones(w) { return w.syl.map(toneOf); }
+function recTones(txt) {
+  return pinyinPro(txt, { type: 'array', toneType: 'num' }).map(p => { const m = p.match(/(\d)$/); return m ? (+m[1] || 5) : 5; });
+}
+const sylBase = s => toneless(s).replace(/ü/g, 'v').toLowerCase().replace(/r$/, '');
+/**
+ * Compare les transcriptions reconnues au mot attendu.
+ * Renvoie { level: 'exact' | 'homophone' | 'tones' | 'miss' | 'none', heard, heardPinyin }
+ *  - exact     : les bons caractères ont été reconnus
+ *  - homophone : autres caractères, même prononciation (ex. 他 / 她)
+ *  - tones     : mêmes syllabes, mais tons différents
+ *  - miss      : autre chose
+ */
+export function compareSpeech(w, matches) {
+  const alts = (matches || []).map(keepHan).filter(Boolean);
+  if (!alts.length) return { level: 'none' };
+  // mot en « -儿 » (erhua) : on accepte aussi la forme sans 儿 (哪儿 / 哪)
+  const hz = w.syl.length < [...w.hanzi].length ? w.hanzi.replace(/儿$/, '') : w.hanzi;
+  const pyOf = t => pinyinPro(t, { toneType: 'symbol' });
+  for (const a of alts) if (a === w.hanzi || a === hz) return { level: 'exact', heard: a, heardPinyin: pyOf(a) };
+  const target = w.syl.map(sylBase).join('');
+  const exp = expectedTones(w);
+  const SANDHI = new Set(['不', '一']);
+  let tonesHit = null;
+  for (const a of alts) {
+    const bases = pinyinPro(a, { type: 'array', toneType: 'none', v: true }).map(s => s.replace(/r$/, ''));
+    if (bases.join('') !== target.replace(/r$/, '')) continue;
+    const got = recTones(a);
+    const chars = [...w.hanzi];
+    const ok = got.length === exp.length && got.every((t, i) => t === exp[i] || exp[i] === 5 || t === 5 || SANDHI.has(chars[i]));
+    if (ok) return { level: 'homophone', heard: a, heardPinyin: pyOf(a) };
+    tonesHit ??= { level: 'tones', heard: a, heardPinyin: pyOf(a) };
+  }
+  if (tonesHit) return tonesHit;
+  return { level: 'miss', heard: alts[0], heardPinyin: pyOf(alts[0]) };
+}
