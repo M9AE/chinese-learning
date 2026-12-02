@@ -1,7 +1,3 @@
-[![100% AI Generated](https://img.shields.io/badge/100%25-AI_Generated-blueviolet?style=for-the-badge&logo=openai&logoColor=white)](https://github.com)
-
-> **Note :** Ce projet a été intégralement conçu, développé et rédigé par une Intelligence Artificielle.
-
 # 汉字 HSK 1 — application d'entraînement (phase 1)
 
 Application Android perso pour maîtriser les 506 mots du **HSK 3.0 niveau 1**.
@@ -34,3 +30,21 @@ npm run android  # build web + copie dans le projet Android
 ## Données
 - Liste HSK 3.0 niveau 1 : [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT). Pinyin et traductions françaises revus à la main dans `scripts/hsk1_fr.tsv` (le fichier à modifier pour corriger une traduction).
 - Tracés et ordre des traits : [Hanzi Writer](https://hanziwriter.org) / Make Me a Hanzi (licence Arphic Public License).
+
+## Phase 5 — Questions / réponses
+- **502 mini-dialogues** (`scripts/dialogues.txt`) écrits uniquement avec le vocabulaire HSK 1.
+  `node scripts/build-dialogues.mjs --stats` vérifie chaque mot (il doit être dans la liste HSK 1),
+  calcule la leçon à partir de laquelle chaque dialogue devient disponible et génère le pinyin (sandhis de 不 et 一 compris).
+- La rubrique s'ouvre après la leçon 5 ; un dialogue apparaît dès que tous ses mots sont appris.
+- 4 exercices : lire → écrire, lire → dire, écouter → écrire, écouter → dire, plus « Découvrir les dialogues ».
+- **Correction par IA** (Réglages de l'appli) : clé Anthropic (Claude Haiku 5.5 par défaut) ou OpenAI (GPT-5.4 mini).
+  La clé reste sur le téléphone. Sans clé (ou hors ligne), l'appli compare la réponse aux exemples.
+- **Audit de la banque par IA** : onglet Actions › « Audit des dialogues (IA) » › Run workflow
+  (secret `ANTHROPIC_API_KEY` ou `OPENAI_API_KEY` à créer dans Settings › Secrets and variables › Actions).
+  Le rapport s'affiche dans le résumé du run et en artefact.
+
+## Autres fonctions
+- **Révisions du jour** : tous les mots arrivés à échéance, tous exercices confondus.
+- **Pinyin tapé** : tons par chiffres (`bu4` → bù, `lv4` → lǜ) ou par accents.
+- Séances de taille exacte (répétitions si la sélection est plus petite), sélection **par leçon**.
+- Sons embarqués (mots et phrases) générés à la compilation ; voix réglable par `ZH_VOICE` dans le workflow.

@@ -4,10 +4,12 @@ import {
   WORDS, SKILLS, GROUPS, FUTURE_SKILLS, writtenScore, oralScore, MAX_BOX, MASTERED_BOX, rec, grade, wordScore, stats, buildSession,
   distractors, getSettings, setSetting, resetProgress, exportProgress, importProgress,
   BY_RANK, LESSON_COUNT, lessonWords, isLearned, markLearned, learnedCount, lessonState, currentLesson,
+  dueReview, nextDue, DIALOGUES, QA_SKILLS, QA_UNLOCK_LESSON, qaUnlocked, availableDialogues, buildDialogueSession,
 } from './store.js';
 import { quizChar, animateChar, staticChar, loadChar } from './writer.js';
 import { speak } from './tts.js';
-import { frClean, matchFr, toneOf, toneless, withTone, compareSpeech } from './lang.js';
+import { frClean, matchFr, toneOf, toneless, withTone, compareSpeech, matchPinyin, numberedToMarks, hasHan } from './lang.js';
+import { PROVIDERS, aiConfigured, gradeWithAI, gradeOffline, testAI } from './ai.js';
 import { listen, stopListening, sttMessage } from './stt.js';
 
 const app = document.getElementById('app');
@@ -44,7 +46,8 @@ function say(text) {
     toast('Son indisponible pour ce mot.', 3000);
   });
 }
-const sayBtn = (w, cls = '') => `<button class="say ${cls}" data-say="${esc(w.hanzi)}" aria-label="Écouter">🔊</button>`;
+const sayBtn = (w, cls = '') => sayText(w.hanzi, cls);
+const sayText = (text, cls = '') => `<button class="say ${cls}" data-say="${esc(text)}" aria-label="Écouter">🔊</button>`;
 app.addEventListener('click', e => { const b = e.target.closest('.say'); if (b) { e.stopPropagation(); say(b.dataset.say); } });
 const autoSay = w => { if (getSettings().sound) say(w.hanzi); };
 
@@ -76,7 +79,55 @@ function bindChips(onChange) {
     onChange(g.dataset.name, v);
   }));
 }
-const POOL_CHIPS = [['learned', 'Mots appris'], ['single', 'Appris · 1 car.'], ['errors', 'Mes erreurs'], ['all', 'Tous (506)']];
+const POOL_CHIPS = [['learned', 'Mots appris'], ['single', 'Appris · 1 car.'], ['errors', 'Mes erreurs'], ['lessons', 'Par leçon…'], ['all', 'Tous (506)']];
+const QA_POOL_CHIPS = [['learned', 'Disponibles'], ['errors', 'Mes erreurs'], ['lessons', 'Par leçon…'], ['all', `Tous (${DIALOGUES.length})`]];
+
+// Bloc « Sélection » + grille de leçons (visible quand « Par leçon… » est choisi)
+function selectionBlock(st, key = 'pool', options = POOL_CHIPS) {
+  const sel = new Set(st.lessons || []);
+  return `<div class="set"><span>Sélection</span>${chips(key, options, st[key] || 'learned')}</div>
+    <div class="lesson-pick ${st[key] === 'lessons' ? '' : 'hidden'}">
+      <div class="lp-head"><span class="lp-sum">${lessonSummary(st.lessons)}</span>
+        <button class="lp-cur">Leçon en cours</button><button class="lp-none">Aucune</button></div>
+      <div class="lp-grid">${Array.from({ length: LESSON_COUNT }, (_, i) => {
+        const n = i + 1, done = lessonState(n).done;
+        return `<button class="lp ${sel.has(n) ? 'on' : ''} ${done ? 'done' : ''}" data-n="${n}">${n}</button>`;
+      }).join('')}</div>
+    </div>`;
+}
+function lessonSummary(ls = []) {
+  if (!ls.length) return 'Touche les leçons à travailler';
+  const s = [...ls].sort((a, b) => a - b);
+  return `Leçon${s.length > 1 ? 's' : ''} ${s.join(', ')} · ${s.reduce((a, n) => a + lessonWords(n).length, 0)} mots`;
+}
+// Relie les puces de réglage et la grille de leçons
+function bindSettings() {
+  bindChips((k, v) => {
+    setSetting(k, v);
+    if (k === 'pool' || k === 'qaPool') $('.lesson-pick')?.classList.toggle('hidden', v !== 'lessons');
+  });
+  const pick = $('.lesson-pick'); if (!pick) return;
+  const refresh = () => {
+    const sel = new Set(getSettings().lessons || []);
+    $$('.lp', pick).forEach(b => b.classList.toggle('on', sel.has(+b.dataset.n)));
+    $('.lp-sum', pick).textContent = lessonSummary(getSettings().lessons);
+  };
+  pick.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    let ls = [...(getSettings().lessons || [])];
+    if (b.classList.contains('lp')) { const n = +b.dataset.n; ls = ls.includes(n) ? ls.filter(x => x !== n) : [...ls, n]; }
+    if (b.classList.contains('lp-cur')) ls = [currentLesson()];
+    if (b.classList.contains('lp-none')) ls = [];
+    setSetting('lessons', ls); refresh();
+  });
+}
+
+const PINYIN_TIP = `<section class="card tip">
+  <h2>Astuce : taper le pinyin</h2>
+  <p>Écris le ton avec un <b>chiffre après chaque syllabe</b> : <code>bu4</code> → bù, <code>ni3 hao3</code> → nǐ hǎo, <code>ma1 ma5</code> → māma.
+  Ton neutre : <code>5</code> ou pas de chiffre. Pour ü, tape <code>v</code> : <code>lv4</code> → lǜ, <code>nv3</code> → nǚ.
+  Les espaces sont facultatifs, et les tons avec accents (bù) marchent aussi.</p>
+</section>`;
 
 // ---------- Accueil ----------
 function home() {
@@ -98,14 +149,33 @@ function home() {
     </div>
   </section>
   <nav class="menu">
+    ${reviewTile()}
     <a class="tile accent wide" href="#/learn/${cur}"><span class="ico">学</span><span class="t">${n ? 'Continuer' : 'Commencer'} : leçon ${cur}</span>
       <span class="d">${lessonWords(cur).map(w => w.hanzi).join(' ')}${cs.learned ? ` · ${cs.learned}/${cs.total} vus` : ''}</span></a>
     <a class="tile wide" href="#/list"><span class="ico">词</span><span class="t">Vocabulaire</span><span class="d">${LESSON_COUNT} leçons, du plus facile au plus difficile</span></a>
     <a class="tile ${n ? '' : 'dim'}" href="#/trad"><span class="ico">译</span><span class="t">Traduction</span><span class="d">Français → chinois · écrit et oral</span></a>
     <a class="tile ${n ? '' : 'dim'}" href="#/comp"><span class="ico">读</span><span class="t">Compréhension</span><span class="d">Chinois → français · lu et entendu</span></a>
-    <div class="tile wide off" aria-disabled="true"><span class="ico">问</span><span class="t">Questions</span><span class="d">Répondre en chinois · bientôt</span></div>
+    ${qaTile()}
   </nav>
-  <a class="foot-link" href="#/backup">Sauvegarde de la progression</a>`;
+  <div class="foot-links"><a href="#/settings">Réglages</a> · <a href="#/backup">Sauvegarde</a></div>`;
+}
+function fmtDelay(t) {
+  const h = Math.max(0, Math.round((t - Date.now()) / 36e5));
+  return h < 1 ? "moins d'une heure" : h < 24 ? `${h} h` : `${Math.round(h / 24)} j`;
+}
+function reviewTile() {
+  const { total } = dueReview(0), nd = nextDue();
+  if (!total && !nd) return '';
+  return `<a class="tile wide review ${total ? '' : 'calm'}" href="#/review"><span class="ico">复</span>
+    <span class="t">Révisions du jour${total ? ` <b class="badge">${total}</b>` : ''}</span>
+    <span class="d">${total ? 'Mots arrivés à échéance, tous exercices confondus' : `Rien à réviser · prochaine révision dans ${fmtDelay(nd)}`}</span></a>`;
+}
+function qaTile() {
+  if (!qaUnlocked()) {
+    const done = Array.from({ length: QA_UNLOCK_LESSON }, (_, i) => lessonState(i + 1).done).filter(Boolean).length;
+    return `<a class="tile wide dim" href="#/qa"><span class="ico">问</span><span class="t">Questions</span><span class="d">Dialogues · débloqués après la leçon ${QA_UNLOCK_LESSON} (${done}/${QA_UNLOCK_LESSON})</span></a>`;
+  }
+  return `<a class="tile wide" href="#/qa"><span class="ico">问</span><span class="t">Questions</span><span class="d">${availableDialogues().length} dialogues disponibles · lire, écouter, répondre</span></a>`;
 }
 
 // ---------- Vocabulaire : parcours en leçons ----------
@@ -132,6 +202,11 @@ function lesson(n) {
     <div class="lhz big">${ws.map(w => w.hanzi).join(' ')}</div>
     <div class="muted">${st.learned}/${st.total} mots vus · maîtrise ${Math.round(st.score * 100)} %</div>
     <a class="btn" href="#/learn/${n}">${st.done ? 'Réviser cette leçon' : st.learned ? 'Continuer la leçon' : 'Apprendre cette leçon'}</a>
+  </section>
+  <section class="card practice">
+    <h2>S'exercer sur cette leçon</h2>
+    <div class="chips">${[['cards', 'Fiches FR→中'], ['qcm', 'QCM'], ['write', 'Écriture'], ['ccards', 'Fiches 中→FR'], ['cqcm', 'Sens'], ['tones', 'Tons'], ['cpy', 'Pinyin'], ['oqcm', 'Écoute'], ['say', 'Dire']]
+      .map(([m, l]) => `<a class="chip" href="#/play/${m}?lesson=${n}">${l}</a>`).join('')}</div>
   </section>
   <ul class="words">${ws.map(wordRow).join('')}</ul>
   <div class="actions">${n > 1 ? `<a class="btn ghost" href="#/lesson/${n - 1}">‹ Leçon ${n - 1}</a>` : ''}${n < LESSON_COUNT ? `<a class="btn ghost" href="#/lesson/${n + 1}">Leçon ${n + 1} ›</a>` : ''}</div>`;
@@ -239,10 +314,10 @@ function trad() {
   <section class="card settings">
     <h2>Séance</h2>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
-    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+    ${selectionBlock(st)}
     <div class="set"><span>Prononciation automatique</span>${chips('sound', [[true, 'Oui'], [false, 'Non']], st.sound)}</div>
   </section>`;
-  bindChips(setSetting);
+  bindSettings();
 }
 
 function tradEcrit() {
@@ -258,9 +333,9 @@ function tradEcrit() {
     <div class="set"><span>Contour du caractère</span>${chips('outline', [[false, 'Caché'], [true, 'Visible (guidé)']], st.outline)}</div>
     <div class="set"><span>Pinyin en indice</span>${chips('pinyin', [[false, 'Non'], [true, 'Oui']], st.pinyin)}</div>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
-    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+    ${selectionBlock(st)}
   </section>`;
-  bindChips(setSetting);
+  bindSettings();
 }
 
 // ---------- Compréhension ----------
@@ -279,10 +354,10 @@ function comp() {
   <section class="card settings">
     <h2>Séance</h2>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
-    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+    ${selectionBlock(st)}
     <div class="set"><span>Prononciation automatique</span>${chips('sound', [[true, 'Oui'], [false, 'Non']], st.sound)}</div>
   </section>`;
-  bindChips(setSetting);
+  bindSettings();
 }
 
 function compEcrit() {
@@ -295,13 +370,16 @@ function compEcrit() {
     <span><span class="t">Saisie en français</span><span class="d">Taper le sens toi-même. Les petites fautes de frappe sont tolérées.</span></span></a>
   <a class="bubble wide accent" href="#/play/tones"><span class="ico">声</span>
     <span><span class="t">Pinyin & tons</span><span class="d">Retrouver le ton de chaque syllabe (1, 2, 3, 4 ou neutre).</span></span></a>
+  <a class="bubble wide" href="#/play/cpy"><span class="ico">拼</span>
+    <span><span class="t">Taper le pinyin</span><span class="d">Écrire la prononciation complète, tons compris (ni3 hao3).</span></span></a>
   <section class="card settings">
     <h2>Options</h2>
-    <div class="set"><span>Pinyin à côté du caractère (QCM, saisie)</span>${chips('cpinyin', [[false, 'Non'], [true, 'Oui']], st.cpinyin)}</div>
+    <div class="set"><span>Pinyin à côté du caractère (QCM, saisie du sens)</span>${chips('cpinyin', [[false, 'Non'], [true, 'Oui']], st.cpinyin)}</div>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
-    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
-  </section>`;
-  bindChips(setSetting);
+    ${selectionBlock(st)}
+  </section>
+  ${PINYIN_TIP}`;
+  bindSettings();
 }
 
 const RATE_CHIPS = [[0.8, 'Normale'], [0.55, 'Lente']];
@@ -319,9 +397,9 @@ function compOral() {
     <h2>Options</h2>
     <div class="set"><span>Vitesse de la voix</span>${chips('rate', RATE_CHIPS, st.rate)}</div>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
-    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+    ${selectionBlock(st)}
   </section>`;
-  bindChips(setSetting);
+  bindSettings();
 }
 
 function tradOral() {
@@ -336,14 +414,14 @@ function tradOral() {
     <h2>Options</h2>
     <div class="set"><span>Vitesse de la voix</span>${chips('rate', RATE_CHIPS, st.rate)}</div>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
-    <div class="set"><span>Sélection</span>${chips('pool', POOL_CHIPS, st.pool)}</div>
+    ${selectionBlock(st)}
   </section>
   <section class="card info">
     <h2>Bon à savoir</h2>
     <p>La reconnaissance vocale vérifie surtout que le mot est compris. Si elle reconnaît le même son avec d'autres caractères (他 / 她), c'est accepté. Si les syllabes sont bonnes mais pas le ton, elle te le signale.</p>
     <p><b>Avant de partir en Chine :</b> les services Google n'y fonctionnent pas sans VPN. Télécharge la reconnaissance vocale <b>hors ligne</b> en chinois : appli Google › Paramètres › Voix › Reconnaissance vocale hors connexion › 中文 (普通话).</p>
   </section>`;
-  bindChips(setSetting);
+  bindSettings();
 }
 
 // ---------- Moteur d'étapes (séances, leçons, entraînement au tracé) ----------
@@ -389,6 +467,7 @@ const MODES = {
   cqcm: { skill: 'zw2fr.qcm', back: '#/comp/ecrit' },
   ctype: { skill: 'zw2fr.type', back: '#/comp/ecrit' },
   tones: { skill: 'zw2fr.tone', back: '#/comp/ecrit' },
+  cpy: { skill: 'zw2fr.py', back: '#/comp/ecrit' },
   ocards: { skill: 'zo2fr.cards', back: '#/comp/oral' },
   oqcm: { skill: 'zo2fr.qcm', back: '#/comp/oral' },
   ohz: { skill: 'zo2fr.hz', back: '#/comp/oral' },
@@ -396,12 +475,16 @@ const MODES = {
   repeat: { skill: 'fr2zo.repeat', back: '#/trad/oral' },
 };
 
-function play(mode) {
-  const M = MODES[mode]; if (!M) return go('#/');
+function play(mode, query) {
+  const M0 = MODES[mode]; if (!M0) return go('#/');
   const st = getSettings();
-  const items = buildSession(M.skill, st.size, st.pool);
+  // « ?lesson=n » : séance sur une leçon précise (depuis la page de la leçon)
+  const ln = +query?.get('lesson');
+  const M = ln ? { ...M0, back: `#/lesson/${ln}` } : M0;
+  const items = ln ? buildSession(M.skill, st.size, 'lessons', [ln]) : buildSession(M.skill, st.size, st.pool, st.lessons);
   if (!items.length) {
     app.innerHTML = `${header('Séance', M.back)}<main class="stage"></main>`;
+    if (st.pool === 'lessons' && !(st.lessons || []).length) return emptyState($('.stage'), 'Choisis au moins une leçon dans « Par leçon… ».', M.back, 'Choisir les leçons');
     const cur = currentLesson();
     if (st.pool !== 'all' && !learnedCount()) emptyState($('.stage'), "Tu n'as pas encore appris de mots. Commence par la première leçon : les exercices porteront ensuite sur ce que tu as appris.", `#/learn/${cur}`, `Apprendre la leçon ${cur}`);
     else emptyState($('.stage'), "Rien à travailler dans cette sélection pour l'instant.", M.back, 'Changer la sélection');
@@ -668,6 +751,39 @@ const RENDER = {
     });
   },
 
+  cpy(stage, w, done) {
+    const chars = w.syl.map((_, i) => [...w.hanzi][i] || '');
+    stage.innerHTML = `
+      <p class="instr">Tape le pinyin, tons compris.</p>
+      <div class="prompt-card"><div class="hz-big">${w.hanzi}</div><div class="hint">${esc(frClean(w.fr))}</div></div>
+      <form class="type-form" autocomplete="off">
+        <input class="type-in" type="text" placeholder="ex. ni3 hao3" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <div class="py-preview"></div>
+        <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
+      </form>
+      <div class="hint small">Ton = chiffre après la syllabe (bu4 → bù) · ü = v</div>
+      <div class="result hidden"></div>`;
+    const input = $('.type-in', stage), prev = $('.py-preview', stage);
+    input.addEventListener('input', () => { prev.textContent = numberedToMarks(input.value); });
+    setTimeout(() => input.focus(), 50);
+    function finish(given) {
+      const m = given ? matchPinyin(given, w.syl, chars) : { letters: false, tones: [], ok: false };
+      const ok = m.letters && m.ok;
+      $('.type-form', stage).classList.add('hidden');
+      const res = $('.result', stage);
+      const syls = w.syl.map((sy, i) => `<span class="syl ${m.letters ? (m.tones[i] ? 'good' : 'bad') : ''}">${esc(sy)}</span>`).join(' ');
+      res.innerHTML = `<div class="verdict-line ${ok ? 'ok' : 'ko'}">${ok ? '✓ Exact !' : m.letters ? '≈ Bonnes syllabes, tons à revoir' : given === null ? 'Réponse' : '✗ Ce n\'est pas ça'}</div>
+        ${given ? `<div class="muted">Ta réponse : « ${esc(numberedToMarks(given))} »</div>` : ''}
+        <div class="answer"><span class="py big">${syls}</span>${sayBtn(w, 'small')}</div>
+        <div class="actions"><button class="btn next">Suivant</button></div>`;
+      res.classList.remove('hidden');
+      autoSay(w);
+      $('.next', res).addEventListener('click', () => done(ok));
+    }
+    $('.type-form', stage).addEventListener('submit', e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.blur(); finish(v); } });
+    $('.idk', stage).addEventListener('click', () => finish(null));
+  },
+
   // ----- Compréhension orale : chinois oral -> français -----
   ocards(stage, w, done) {
     stage.innerHTML = `
@@ -752,6 +868,7 @@ function speakUI(stage, w, mode, done) {
   stage.innerHTML += `
       <button class="mic" aria-label="Parler"><span class="mic-ico">🎤</span></button>
       <div class="mic-status">Touche le micro puis parle</div>
+      ${nChars(w) === 1 ? `<div class="hint small">Astuce : un seul caractère est mal reconnu. Dis-le deux fois (« ${w.hanzi}${w.hanzi} ») ou dans une petite phrase.</div>` : ''}
       <div class="result hidden"></div>`;
   if (mode === 'repeat') say(w.hanzi);
   const mic = $('.mic', stage), status = $('.mic-status', stage), res = $('.result', stage);
@@ -776,9 +893,10 @@ function speakUI(stage, w, mode, done) {
       tones: '≈ Syllabes justes, ton à revoir',
       miss: '✗ Ce n\'est pas ce mot',
     }[r.level];
+    const via = r.via ? ` (repéré dans « ${esc(r.full)} »)` : '';
     const note = {
-      exact: '',
-      homophone: `Compris comme « ${r.heard} » : même prononciation.`,
+      exact: via ? `Reconnu${via}.` : '',
+      homophone: `Compris comme « ${r.heard} »${via} : même prononciation.`,
       tones: `Compris comme « ${r.heard} » (${esc(r.heardPinyin)}). Écoute bien le ton attendu.`,
       miss: `Compris : « ${esc(r.heard)} » (${esc(r.heardPinyin)}).`,
     }[r.level];
@@ -880,6 +998,296 @@ function traceWord(id) {
   });
 }
 
+// ---------- Révisions du jour ----------
+const SKILL_MODE = Object.fromEntries(Object.entries(MODES).map(([m, x]) => [x.skill, m]));
+function review() {
+  const { total, items } = dueReview(60);
+  if (!items.length) {
+    app.innerHTML = `${header('Révisions du jour')}<main class="stage"></main>`;
+    const nd = nextDue();
+    return emptyState($('.stage'), nd ? `Rien à réviser pour l'instant. Prochaine révision dans ${fmtDelay(nd)}.` : 'Rien à réviser : fais d\'abord quelques exercices.', '#/', 'Retour à l\'accueil');
+  }
+  const results = [];
+  return stepper({
+    back: '#/', steps: items,
+    onStep(stage, it, i, next) {
+      const c = RENDER[SKILL_MODE[it.skill]](stage, it.word, (correct, extra = {}) => {
+        grade(it.skill, it.word.id, correct); results.push({ w: it.word, correct, ...extra }); next();
+      });
+      stage.insertAdjacentHTML('afterbegin', `<div class="review-tag">${GROUPS[SKILLS[it.skill].group]} · ${SKILLS[it.skill].label}</div>`);
+      return c;
+    },
+    onEnd(stage) {
+      const ok = results.filter(r => r.correct).length, left = dueReview(0).total;
+      stage.innerHTML = `<div class="summary">
+        ${ring(ok / results.length, 130)}
+        <h2>${ok} / ${results.length} réussis</h2>
+        <p class="muted">${total > items.length ? `Il restait ${total - items.length} révisions au-delà de cette série.` : ''} ${left ? `${left} révision(s) encore à faire maintenant.` : 'Révisions du jour terminées !'}</p>
+        ${resultsList(results)}
+        <div class="actions"><a class="btn ghost" href="#/">Accueil</a>${left ? '<button class="btn again">Continuer</button>' : ''}</div>
+      </div>`;
+      $('.again', stage)?.addEventListener('click', () => render());
+    },
+  });
+}
+
+// ---------- Questions / réponses (dialogues) ----------
+const QA_BRANCH = {
+  cards: { skill: 'qa.cards', title: 'Découvrir les dialogues' },
+  ww: { skill: 'qa.ww', q: 'read', a: 'write', title: 'Lire → écrire' },
+  ws: { skill: 'qa.ws', q: 'read', a: 'speak', title: 'Lire → dire' },
+  ow: { skill: 'qa.ow', q: 'listen', a: 'write', title: 'Écouter → écrire' },
+  os: { skill: 'qa.os', q: 'listen', a: 'speak', title: 'Écouter → dire' },
+};
+const aiLabel = ai => `${PROVIDERS[ai.provider]?.label || ''} · ${ai.model || PROVIDERS[ai.provider]?.model || ''}`;
+
+function qa() {
+  const st = getSettings();
+  if (!qaUnlocked()) {
+    const cur = currentLesson();
+    app.innerHTML = `${header('Questions')}
+    <section class="card locked">
+      <div class="big-hz">问</div>
+      <h2>Bientôt débloqué</h2>
+      <p>Les dialogues s'ouvrent quand les leçons 1 à ${QA_UNLOCK_LESSON} sont terminées : tu auras alors assez de mots pour tes premières questions et réponses (他在不在？ 你去不去？…).</p>
+      <div class="lesson-dots">${Array.from({ length: QA_UNLOCK_LESSON }, (_, i) => `<span class="${lessonState(i + 1).done ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
+      <a class="btn" href="#/learn/${cur}">Continuer : leçon ${cur}</a>
+    </section>`;
+    return;
+  }
+  const avail = availableDialogues().length;
+  const ai = st.ai || {};
+  app.innerHTML = `${header('Questions')}
+  <p class="lead">Des mini-dialogues de voyage construits uniquement avec tes mots appris : <b>${avail}</b> disponibles sur ${DIALOGUES.length}. Chaque leçon en débloque de nouveaux.</p>
+  <a class="bubble wide" href="#/qa/play/cards"><span class="ico">对</span>
+    <span><span class="t">Découvrir les dialogues</span><span class="d">Lis et écoute une question et ses réponses possibles.</span></span></a>
+  <div class="qa-grid">
+    <a class="bubble" href="#/qa/play/ww"><span class="ico">读</span><span class="t">Lire → écrire</span><span class="d">Question écrite, réponse tapée</span></a>
+    <a class="bubble" href="#/qa/play/ws"><span class="ico">说</span><span class="t">Lire → dire</span><span class="d">Question écrite, réponse au micro</span></a>
+    <a class="bubble" href="#/qa/play/ow"><span class="ico">听</span><span class="t">Écouter → écrire</span><span class="d">Question entendue, réponse tapée</span></a>
+    <a class="bubble accent" href="#/qa/play/os"><span class="ico">聊</span><span class="t">Écouter → dire</span><span class="d">Une vraie conversation</span></a>
+  </div>
+  <section class="card settings">
+    <h2>Séance</h2>
+    <div class="set"><span>Correction</span><a class="ai-status ${aiConfigured(ai) ? 'on' : ''}" href="#/settings">${aiConfigured(ai) ? `IA activée · ${esc(aiLabel(ai))}` : 'Comparaison simple aux exemples · activer l\'IA ›'}</a></div>
+    <div class="set"><span>Questions par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
+    ${selectionBlock(st, 'qaPool', QA_POOL_CHIPS)}
+  </section>
+  ${PINYIN_TIP}`;
+  bindSettings();
+}
+
+function qaPlay(branch) {
+  const B = QA_BRANCH[branch]; if (!B || !qaUnlocked()) return go('#/qa');
+  const st = getSettings();
+  const items = buildDialogueSession(B.skill, st.size, st.qaPool || 'learned', st.lessons);
+  if (!items.length) {
+    app.innerHTML = `${header(B.title, '#/qa')}<main class="stage"></main>`;
+    return emptyState($('.stage'), 'Aucun dialogue dans cette sélection pour l\'instant.', '#/qa', 'Changer la sélection');
+  }
+  const results = [];
+  return stepper({
+    back: '#/qa', steps: items,
+    onStep(stage, d, i, next) {
+      const ui = branch === 'cards' ? qaCardUI : qaUI;
+      return ui(stage, d, B, correct => { grade(B.skill, d.id, correct); results.push({ d, correct }); next(); });
+    },
+    onEnd(stage) {
+      const ok = results.filter(r => r.correct).length;
+      stage.innerHTML = `<div class="summary">
+        ${ring(ok / results.length, 130)}
+        <h2>${ok} / ${results.length} réussis</h2>
+        <ul class="res">${results.map(r => `<li class="${r.correct ? 'ok' : 'ko'}"><span class="mid"><span class="qa-zh sm">${r.d.q.zh}</span><span class="fr">${esc(r.d.q.fr)}</span></span><span class="mark">${r.correct ? '✓' : '✗'}</span></li>`).join('')}</ul>
+        <div class="actions"><a class="btn ghost" href="#/qa">Terminer</a><button class="btn again">Nouvelle séance</button></div>
+      </div>`;
+      $('.again', stage).addEventListener('click', () => render());
+    },
+  });
+}
+
+function answersBlock(d, highlight) {
+  return `<div class="qa-answers">${d.a.map(a => `<div class="qa-a ${a === highlight ? 'hit' : ''}">
+    <div class="qa-zh sm">${a.zh} ${sayText(a.zh, 'small')}</div><div class="py">${esc(a.py)}</div><div class="fr">${esc(a.fr)}</div></div>`).join('')}</div>`;
+}
+
+// Découverte : question, puis réponses possibles, auto-évaluation
+function qaCardUI(stage, d, B, done) {
+  stage.innerHTML = `
+    <p class="instr">Lis et écoute. Comprends-tu la question ?</p>
+    <div class="prompt-card qa-q"><div class="qa-zh">${d.q.zh} ${sayText(d.q.zh)}</div><div class="py">${esc(d.q.py)}</div>
+      <div class="fr-q hidden">${esc(d.q.fr)}</div></div>
+    <div class="actions show-row"><button class="btn ghost show">Voir la traduction et les réponses</button></div>
+    <div class="more hidden">${answersBlock(d)}
+      <div class="actions"><button class="btn ko">Pas compris</button><button class="btn ok">Compris</button></div></div>`;
+  say(d.q.zh);
+  $('.show', stage).addEventListener('click', () => {
+    $('.fr-q', stage).classList.remove('hidden'); $('.more', stage).classList.remove('hidden'); $('.show-row', stage).classList.add('hidden');
+  });
+  $('.ok', stage).addEventListener('click', () => done(true));
+  $('.ko', stage).addEventListener('click', () => done(false));
+}
+
+// Question écrite ou orale -> réponse tapée ou dite, corrigée par l'IA (ou hors ligne)
+function qaUI(stage, d, B, done) {
+  const st = getSettings(), ai = st.ai || {};
+  let closed = false, listening = false, tries = 0;
+  const qBlock = B.q === 'read'
+    ? `<div class="prompt-card qa-q"><div class="qa-zh">${d.q.zh}</div>
+        <div class="py q-py hidden">${esc(d.q.py)} ${sayText(d.q.zh, 'small')}</div><div class="fr-q hidden">${esc(d.q.fr)}</div>
+        <div class="helps"><button class="help h-py">Pinyin</button><button class="help h-fr">Traduction</button></div></div>`
+    : `<div class="prompt-card qa-q listen"><button class="play-big say" data-say="${esc(d.q.zh)}" aria-label="Écouter"><span>🔊</span><small>Réécouter</small></button>
+        <div class="qa-zh q-zh hidden">${d.q.zh}</div><div class="py q-py hidden">${esc(d.q.py)}</div><div class="fr-q hidden">${esc(d.q.fr)}</div>
+        <div class="helps"><button class="help h-txt">Voir le texte</button><button class="help h-fr">Traduction</button></div></div>`;
+  const aBlock = B.a === 'write'
+    ? `<form class="type-form" autocomplete="off">
+        <input class="type-in" type="text" placeholder="Réponds en 汉字 ou en pinyin (zai4 nar4)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <div class="py-preview"></div>
+        <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
+      </form>`
+    : `<button class="mic" aria-label="Parler"><span class="mic-ico">🎤</span></button>
+       <div class="mic-status">Touche le micro et réponds en chinois</div>
+       <div class="actions idk-row"><button class="btn ghost idk">Je ne sais pas</button></div>`;
+  stage.innerHTML = `<p class="instr">${B.q === 'read' ? 'Lis la question et réponds en chinois.' : 'Écoute la question et réponds en chinois.'}</p>
+    ${qBlock}${aBlock}
+    <div class="result hidden"></div>
+    <div class="grader muted small">${aiConfigured(ai) ? `Correction par IA · ${esc(aiLabel(ai))}` : 'Correction : comparaison aux exemples (l\'IA se configure dans les réglages)'}</div>`;
+  if (B.q === 'listen') say(d.q.zh);
+  const show = sel => $(sel, stage)?.classList.remove('hidden');
+  $('.h-py', stage)?.addEventListener('click', () => show('.q-py'));
+  $('.h-txt', stage)?.addEventListener('click', () => { show('.q-zh'); show('.q-py'); });
+  $('.h-fr', stage)?.addEventListener('click', () => show('.fr-q'));
+  const res = $('.result', stage);
+
+  async function evaluate(answer, mode) {
+    res.innerHTML = '<div class="grading"><span class="spinner"></span> Correction en cours…</div>';
+    res.classList.remove('hidden');
+    let g = null, offline = null, aiErr = '';
+    if (aiConfigured(ai)) {
+      try { g = await gradeWithAI(ai, d, answer, mode); }
+      catch (e) { aiErr = e.message || 'Erreur de correction.'; }
+    }
+    if (closed) return;
+    if (!g) offline = gradeOffline(d, answer, mode);
+    showResult(answer, mode, g, offline, aiErr);
+  }
+
+  function showResult(answer, mode, g, offline, aiErr) {
+    const verdict = g ? g.verdict : offline.verdict;
+    const head = {
+      correct: ['ok', '✓ Bonne réponse !'],
+      acceptable: ['mid', '≈ Presque !'],
+      incorrect: ['ko', '✗ Pas tout à fait'],
+      unknown: ['', 'À toi de juger'],
+    }[verdict];
+    const shown = mode === 'pinyin' ? numberedToMarks(answer) : answer;
+    let body = `<div class="muted">${mode === 'speech' ? 'Entendu' : 'Ta réponse'} : « ${esc(shown)} »</div>`;
+    if (g) {
+      if (g.feedback) body += `<div class="feedback-ai">${esc(g.feedback)}</div>`;
+      if (g.corrected && verdict !== 'correct') body += `<div class="answer col"><span class="qa-zh sm">${esc(g.corrected)}</span><span class="py">${esc(g.corrected_pinyin)}</span></div>`;
+    } else if (verdict === 'acceptable') {
+      body += `<div class="feedback-ai">Les syllabes sont justes, mais vérifie les tons.</div>`;
+    } else if (verdict === 'unknown') {
+      body += `<div class="feedback-ai">Ta réponse diffère des exemples : compare-la et note-toi.</div>`;
+    }
+    if (aiErr) body += `<div class="ai-err">Correction IA indisponible : ${esc(aiErr)} Comparaison simple utilisée.</div>`;
+    const ok = verdict === 'correct' || verdict === 'acceptable';
+    res.innerHTML = `<div class="verdict-line ${head[0]}">${head[1]}</div>${body}
+      <div class="ex-title">Exemples de réponses</div>${answersBlock(d, offline?.match)}
+      <div class="actions">${verdict === 'unknown'
+        ? '<button class="btn ko self-ko">J\'avais faux</button><button class="btn ok self-ok">J\'avais juste</button>'
+        : `${!ok ? '<button class="btn ghost retry">Réessayer</button><button class="btn ghost accept">J\'avais juste</button>' : ''}<button class="btn next">Suivant</button>`}</div>`;
+    res.classList.remove('hidden');
+    show('.q-zh'); show('.q-py'); show('.fr-q');
+    if (getSettings().sound) say((offline?.match || d.a[0]).zh);
+    const first = tries <= 1;
+    $('.next', res)?.addEventListener('click', () => done(ok && first));
+    $('.accept', res)?.addEventListener('click', () => done(true));
+    $('.self-ok', res)?.addEventListener('click', () => done(true));
+    $('.self-ko', res)?.addEventListener('click', () => done(false));
+    $('.retry', res)?.addEventListener('click', () => {
+      res.classList.add('hidden');
+      $('.type-form', stage)?.classList.remove('hidden');
+      $('.mic', stage)?.classList.remove('hidden');
+      const inp = $('.type-in', stage); if (inp) { inp.value = ''; $('.py-preview', stage).textContent = ''; inp.focus(); }
+    });
+  }
+
+  if (B.a === 'write') {
+    const input = $('.type-in', stage), prev = $('.py-preview', stage);
+    input.addEventListener('input', () => { prev.textContent = hasHan(input.value) ? '' : numberedToMarks(input.value); });
+    $('.type-form', stage).addEventListener('submit', e => {
+      e.preventDefault(); const v = input.value.trim(); if (!v) return;
+      input.blur(); tries++; $('.type-form', stage).classList.add('hidden');
+      evaluate(v, hasHan(v) ? 'hanzi' : 'pinyin');
+    });
+    $('.idk', stage).addEventListener('click', () => reveal());
+  } else {
+    const mic = $('.mic', stage), status = $('.mic-status', stage);
+    mic.addEventListener('click', async () => {
+      if (listening) { stopListening(); return; }
+      listening = true; mic.classList.add('on'); status.textContent = "J'écoute… réponds en chinois"; res.classList.add('hidden');
+      let matches = [], err = '';
+      try { matches = await listen(); } catch (e) { err = sttMessage(e); }
+      listening = false; if (closed) return;
+      mic.classList.remove('on');
+      const text = (matches[0] || '').trim();
+      if (!text) { status.textContent = err || "Je n'ai rien entendu. Touche le micro et réessaie."; return; }
+      status.textContent = ''; tries++; mic.classList.add('hidden'); $('.idk-row', stage).classList.add('hidden');
+      evaluate(text, 'speech');
+    });
+    $('.idk', stage).addEventListener('click', () => reveal());
+  }
+  function reveal() {
+    $('.type-form', stage)?.classList.add('hidden'); $('.mic', stage)?.classList.add('hidden'); $('.idk-row', stage)?.classList.add('hidden');
+    show('.q-zh'); show('.q-py'); show('.fr-q');
+    res.innerHTML = `<div class="verdict-line">Réponses possibles</div>${answersBlock(d)}<div class="actions"><button class="btn next">Suivant</button></div>`;
+    res.classList.remove('hidden');
+    say(d.a[0].zh);
+    $('.next', res).addEventListener('click', () => done(false));
+  }
+  return () => { closed = true; if (listening) stopListening(); };
+}
+
+// ---------- Réglages ----------
+function settingsPage() {
+  const st = getSettings(), ai = { provider: 'anthropic', key: '', model: '', ...(st.ai || {}) };
+  app.innerHTML = `${header('Réglages')}
+  <section class="card settings">
+    <h2>Correction par IA (dialogues)</h2>
+    <p class="muted">L'IA juge si ta réponse convient même si elle diffère des exemples, repère tes erreurs (tons compris) et t'explique en français. Sans clé, l'appli compare simplement ta réponse aux exemples.</p>
+    <div class="set"><span>Fournisseur</span>${chips('provider', Object.entries(PROVIDERS).map(([k, p]) => [k, p.label]), ai.provider)}</div>
+    <div class="set"><span>Clé API</span><input class="field key" type="password" autocomplete="off" spellcheck="false" placeholder="${PROVIDERS[ai.provider].keyHint}" value="${esc(ai.key)}">
+      <small class="muted">Créée sur <span class="console">${PROVIDERS[ai.provider].console}</span>. Elle reste sur ce téléphone et n'est jamais exportée.</small></div>
+    <div class="set"><span>Modèle</span><input class="field model" type="text" autocomplete="off" spellcheck="false" placeholder="${PROVIDERS[ai.provider].model}" value="${esc(ai.model)}">
+      <small class="muted">Laisse vide pour le modèle conseillé (économique et fiable).</small></div>
+    <div class="actions"><button class="btn ghost clear">Effacer la clé</button><button class="btn save">Enregistrer et tester</button></div>
+    <div class="test-status"></div>
+  </section>
+  <section class="card">
+    <h2>Progression</h2>
+    <a class="btn ghost" href="#/backup">Sauvegarde et restauration</a>
+  </section>`;
+  let provider = ai.provider;
+  bindChips((k, v) => {
+    provider = v;
+    $('.key').placeholder = PROVIDERS[v].keyHint; $('.model').placeholder = PROVIDERS[v].model; $('.console').textContent = PROVIDERS[v].console;
+  });
+  const status = $('.test-status');
+  $('.clear').addEventListener('click', () => { $('.key').value = ''; setSetting('ai', { provider, key: '', model: $('.model').value.trim() }); status.textContent = 'Clé effacée.'; status.className = 'test-status'; });
+  $('.save').addEventListener('click', async () => {
+    const cfg = { provider, key: $('.key').value.trim(), model: $('.model').value.trim() };
+    setSetting('ai', cfg);
+    if (!cfg.key) { status.textContent = 'Enregistré. Sans clé, la correction compare aux exemples.'; status.className = 'test-status'; return; }
+    status.innerHTML = '<span class="spinner"></span> Test en cours…'; status.className = 'test-status';
+    try {
+      const r = await testAI(cfg);
+      status.textContent = `✓ Connexion réussie (${PROVIDERS[provider].label}, verdict de test : ${r.verdict}).`; status.className = 'test-status ok';
+    } catch (e) {
+      status.textContent = '✗ ' + (e.message || 'Échec du test.'); status.className = 'test-status ko';
+    }
+  });
+}
+
 // ---------- Sauvegarde ----------
 function backup() {
   app.innerHTML = `${header('Sauvegarde')}
@@ -910,8 +1318,9 @@ function backup() {
 // ---------- Routeur ----------
 function render() {
   cleanup?.(); cleanup = null;
-  const path = (location.hash.slice(1) || '/').split('?')[0];
-  const [p0, p1] = path.split('/').filter(Boolean);
+  const [path, qs] = (location.hash.slice(1) || '/').split('?');
+  const query = new URLSearchParams(qs || '');
+  const [p0, p1, p2] = path.split('/').filter(Boolean);
   window.scrollTo(0, 0);
   if (!p0) home();
   else if (p0 === 'list') lessons();
@@ -926,7 +1335,11 @@ function render() {
   else if (p0 === 'trad' && p1 === 'oral') tradOral();
   else if (p0 === 'comp') comp();
   else if (p0 === 'trad') trad();
-  else if (p0 === 'play') cleanup = play(p1) || null;
+  else if (p0 === 'play') cleanup = play(p1, query) || null;
+  else if (p0 === 'review') cleanup = review() || null;
+  else if (p0 === 'qa' && p1 === 'play') cleanup = qaPlay(p2) || null;
+  else if (p0 === 'qa') qa();
+  else if (p0 === 'settings') settingsPage();
   else if (p0 === 'backup') backup();
   else home();
 }

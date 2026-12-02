@@ -7,8 +7,9 @@
 //   zo2fr    chinois oral -> français
 //   qa.*     questions / réponses
 import WORDS from './data/hsk1.json';
+import DIALOGUES from './data/dialogues.json';
 
-export { WORDS };
+export { WORDS, DIALOGUES };
 
 const KEY = 'hsk1-progress-v1';
 const SETTINGS_KEY = 'hsk1-settings-v2';
@@ -26,6 +27,7 @@ export const SKILLS = {
   'zw2fr.qcm': { label: 'QCM du sens', group: 'comp' },
   'zw2fr.type': { label: 'Saisie en français', group: 'comp' },
   'zw2fr.tone': { label: 'Pinyin & tons', group: 'comp' },
+  'zw2fr.py': { label: 'Pinyin tapé', group: 'comp' },
   'zo2fr.cards': { label: 'Fiches audio', group: 'oralc' },
   'zo2fr.qcm': { label: 'QCM à l\'écoute', group: 'oralc' },
   'zo2fr.hz': { label: 'Son → caractère', group: 'oralc' },
@@ -36,14 +38,24 @@ export const GROUPS = {
   prod: 'Français → chinois écrit', comp: 'Chinois écrit → français',
   oralc: 'Chinois oral → français', oralp: 'Français → chinois oral',
 };
-export const FUTURE_SKILLS = [{ label: 'Questions / réponses' }];
+export const FUTURE_SKILLS = [];
+
+// Compétences des dialogues (progression par dialogue, pas par mot)
+export const QA_SKILLS = {
+  'qa.cards': 'Découverte',
+  'qa.ww': 'Lire → écrire',
+  'qa.ws': 'Lire → dire',
+  'qa.ow': 'Écouter → écrire',
+  'qa.os': 'Écouter → dire',
+};
 
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 let progress = load(KEY, {});
 let settings = Object.assign(
-  { size: 10, pool: 'learned', outline: false, pinyin: false, sound: true, cpinyin: false, rate: 0.8 },
+  { size: 10, pool: 'learned', lessons: [], outline: false, pinyin: false, sound: true, cpinyin: false, rate: 0.8,
+    ai: { provider: 'anthropic', key: '', model: '' } },
   load(SETTINGS_KEY, {}),
 );
 
@@ -100,25 +112,65 @@ function shuffle(a) {
   return a;
 }
 
-// Construit une séance : d'abord les mots à réviser (échéance passée, les plus faibles d'abord),
-// puis des mots nouveaux, puis des mots pas encore maîtrisés.
-export function buildSession(skill, size, pool = 'all') {
+// Complète une liste jusqu'à `size` éléments exactement : si la sélection est plus petite,
+// on la répète (mélangée), en évitant deux fois le même élément d'affilée.
+export function fillTo(list, size, key = x => x.id) {
+  if (!list.length || size <= 0) return [];
+  const out = list.slice(0, size);
+  while (out.length < size) {
+    const round = shuffle([...list]);
+    if (round.length > 1 && key(round[0]) === key(out[out.length - 1])) round.push(round.shift());
+    out.push(...round.slice(0, size - out.length));
+  }
+  return out;
+}
+
+// Mots candidats selon la sélection choisie.
+export function poolWords(skill, pool = 'all', lessons = []) {
+  if (pool === 'learned') return WORDS.filter(w => isLearned(w.id));
+  if (pool === 'single') return WORDS.filter(w => isLearned(w.id) && [...w.hanzi].length === 1);
+  if (pool === 'errors') return WORDS.filter(w => rec(skill, w.id).ko > 0 && rec(skill, w.id).box < MASTERED_BOX);
+  if (pool === 'lessons') return WORDS.filter(w => lessons.includes(w.lesson));
+  return WORDS;
+}
+
+// Ordonne par priorité : d'abord les éléments à réviser (échéance passée, les plus faibles d'abord),
+// puis les nouveaux, puis ceux pas encore maîtrisés, puis le reste.
+function prioritize(skill, items) {
   const now = Date.now();
-  let candidates = WORDS;
-  if (pool === 'learned') candidates = WORDS.filter(w => isLearned(w.id));
-  if (pool === 'single') candidates = WORDS.filter(w => isLearned(w.id) && [...w.hanzi].length === 1);
-  if (pool === 'errors') candidates = WORDS.filter(w => rec(skill, w.id).ko > 0 && rec(skill, w.id).box < MASTERED_BOX);
-  const due = [], fresh = [], rest = [];
-  for (const w of candidates) {
-    const r = rec(skill, w.id);
-    if (!r.last) fresh.push(w);
-    else if (r.due <= now) due.push(w);
-    else if (r.box < MAX_BOX) rest.push(w);
+  const due = [], fresh = [], rest = [], known = [];
+  for (const it of items) {
+    const r = rec(skill, it.id);
+    if (!r.last) fresh.push(it);
+    else if (r.due <= now) due.push(it);
+    else if (r.box < MAX_BOX) rest.push(it);
+    else known.push(it);
   }
   due.sort((a, b) => rec(skill, a.id).box - rec(skill, b.id).box || rec(skill, a.id).due - rec(skill, b.id).due);
   rest.sort((a, b) => rec(skill, a.id).due - rec(skill, b.id).due);
-  const picked = [...due, ...shuffle(fresh), ...rest].slice(0, size);
-  return shuffle(picked);
+  return [...due, ...shuffle(fresh), ...rest, ...shuffle(known)];
+}
+
+// Une séance contient toujours exactement `size` éléments (répétitions si la sélection est trop petite).
+export function buildSession(skill, size, pool = 'all', lessons = []) {
+  const ordered = prioritize(skill, poolWords(skill, pool, lessons));
+  return fillTo(shuffle(ordered.slice(0, size)), size);
+}
+
+// ---------- Révisions du jour : tout ce qui est arrivé à échéance, tous exercices confondus ----------
+export function dueReview(limit = 60) {
+  const now = Date.now(), items = [];
+  for (const skill of Object.keys(SKILLS)) {
+    const recs = progress[skill] || {};
+    for (const [id, r] of Object.entries(recs)) if (r.last && r.due <= now && WORDS[+id]) items.push({ skill, word: WORDS[+id], due: r.due, box: r.box });
+  }
+  items.sort((a, b) => a.due - b.due || a.box - b.box);
+  return { total: items.length, items: shuffle(items.slice(0, limit)) };
+}
+export function nextDue() {
+  let min = Infinity;
+  for (const skill of Object.keys(SKILLS)) for (const r of Object.values(progress[skill] || {})) if (r.last && r.due < min) min = r.due;
+  return min === Infinity ? null : min;
 }
 
 // Mots dont la traduction française est identique (hors précision entre parenthèses) :
@@ -157,8 +209,28 @@ export function currentLesson() {
   return LESSON_COUNT;
 }
 
+// ---------- Dialogues (questions / réponses) ----------
+// Un dialogue est disponible quand tous ses mots ont été appris.
+// La rubrique s'ouvre une fois les leçons 1 à 5 terminées.
+export const QA_UNLOCK_LESSON = 5;
+export function qaUnlocked() {
+  for (let n = 1; n <= QA_UNLOCK_LESSON; n++) if (!lessonState(n).done) return false;
+  return true;
+}
+export function dialogueAvailable(d) { return d.words.every(isLearned); }
+export function availableDialogues() { return DIALOGUES.filter(dialogueAvailable); }
+export function buildDialogueSession(skill, size, pool = 'learned', lessons = []) {
+  let list = availableDialogues();
+  if (pool === 'errors') list = list.filter(d => rec(skill, d.id).ko > 0 && rec(skill, d.id).box < MASTERED_BOX);
+  if (pool === 'lessons') list = DIALOGUES.filter(d => lessons.includes(d.lesson) || (lessons.length && d.lesson <= Math.max(...lessons) && d.words.some(id => lessons.includes(WORDS[id].lesson))));
+  if (pool === 'all') list = DIALOGUES;
+  const ordered = prioritize(skill, list);
+  return fillTo(shuffle(ordered.slice(0, size)), size);
+}
+
 export function resetProgress() { progress = {}; save(); }
-export function exportProgress() { return JSON.stringify({ v: 1, progress, settings }); }
+// La clé d'API n'est jamais exportée.
+export function exportProgress() { return JSON.stringify({ v: 1, progress, settings: { ...settings, ai: { ...settings.ai, key: '' } } }); }
 export function importProgress(json) {
   const d = JSON.parse(json);
   if (!d || typeof d.progress !== 'object') throw new Error('Fichier invalide');

@@ -81,25 +81,101 @@ const sylBase = s => toneless(s).replace(/ü/g, 'v').toLowerCase().replace(/r$/,
  *  - miss      : autre chose
  */
 export function compareSpeech(w, matches) {
-  const alts = (matches || []).map(keepHan).filter(Boolean);
-  if (!alts.length) return { level: 'none' };
+  const raw = (matches || []).map(keepHan).filter(Boolean);
+  if (!raw.length) return { level: 'none' };
   // mot en « -儿 » (erhua) : on accepte aussi la forme sans 儿 (哪儿 / 哪)
   const hz = w.syl.length < [...w.hanzi].length ? w.hanzi.replace(/儿$/, '') : w.hanzi;
+  const L = [...hz].length;
+  // Les mots d'un seul caractère sont mal reconnus seuls : on accepte le mot répété
+  // (« 了了 », « 你好你好 ») et, pour un seul caractère, le mot au milieu d'une courte phrase.
+  const alts = [];
+  for (const a of raw) {
+    alts.push({ t: a, via: '' });
+    const chars = [...a];
+    if (chars.length > L && chars.length % L === 0) {
+      const chunks = []; for (let i = 0; i < chars.length; i += L) chunks.push(chars.slice(i, i + L).join(''));
+      const same = chunks.every(c => c === chunks[0]);
+      if (same || chunks.includes(hz)) alts.push({ t: chunks.includes(hz) ? hz : chunks[0], via: same ? 'repeat' : 'inside' });
+    }
+    if (L === 1 && chars.length <= 4) chars.forEach(c => alts.push({ t: c, via: 'inside' }));
+  }
   const pyOf = t => pinyinPro(t, { toneType: 'symbol' });
-  for (const a of alts) if (a === w.hanzi || a === hz) return { level: 'exact', heard: a, heardPinyin: pyOf(a) };
+  const res = (level, a) => ({ level, heard: a.t, heardPinyin: pyOf(a.t), via: a.via, full: raw[0] });
+  for (const a of alts) if (a.t === w.hanzi || a.t === hz) return res('exact', a);
   const target = w.syl.map(sylBase).join('');
   const exp = expectedTones(w);
   const SANDHI = new Set(['不', '一']);
   let tonesHit = null;
   for (const a of alts) {
-    const bases = pinyinPro(a, { type: 'array', toneType: 'none', v: true }).map(s => s.replace(/r$/, ''));
+    const bases = pinyinPro(a.t, { type: 'array', toneType: 'none', v: true }).map(s => s.replace(/r$/, ''));
     if (bases.join('') !== target.replace(/r$/, '')) continue;
-    const got = recTones(a);
+    const got = recTones(a.t);
     const chars = [...w.hanzi];
     const ok = got.length === exp.length && got.every((t, i) => t === exp[i] || exp[i] === 5 || t === 5 || SANDHI.has(chars[i]));
-    if (ok) return { level: 'homophone', heard: a, heardPinyin: pyOf(a) };
-    tonesHit ??= { level: 'tones', heard: a, heardPinyin: pyOf(a) };
+    if (ok) return res('homophone', a);
+    tonesHit ??= res('tones', a);
   }
   if (tonesHit) return tonesHit;
-  return { level: 'miss', heard: alts[0], heardPinyin: pyOf(alts[0]) };
+  return { level: 'miss', heard: raw[0], heardPinyin: pyOf(raw[0]) };
+}
+
+// ---------- Saisie du pinyin (tons par marques « bù » ou par chiffres « bu4 ») ----------
+const MARK_TONE = { '\u0304': 1, '\u0301': 2, '\u030C': 3, '\u0300': 4 };
+/**
+ * Analyse une saisie pinyin. Renvoie { letters, digits: [{pos, tone}], marks: [{pos, tone}] }
+ * letters : lettres sans tons (ü s'écrit v), positions comptées en lettres.
+ */
+export function parsePinyin(input) {
+  const src = (input || '').toLowerCase().replace(/u:/g, 'ü').normalize('NFD');
+  let letters = '';
+  const digits = [], marks = [];
+  for (const ch of src) {
+    if (ch === '\u0308') { if (letters.endsWith('u')) letters = letters.slice(0, -1) + 'v'; continue; }
+    if (MARK_TONE[ch]) { marks.push({ pos: letters.length - 1, tone: MARK_TONE[ch] }); continue; }
+    if (/[0-5]/.test(ch)) { digits.push({ pos: letters.length, tone: +ch || 5 }); continue; }
+    if (/[a-z]/.test(ch)) letters += ch === 'ü' ? 'v' : ch;
+    // espaces, apostrophes, ponctuation : ignorés
+  }
+  return { letters, digits, marks };
+}
+const sylLetters = s => toneless(s).toLowerCase().replace(/ü/g, 'v').replace(/[^a-z]/g, '');
+const SANDHI_TONES = { '不': [4, 2, 5], '一': [1, 2, 4, 5] };
+/**
+ * Compare une saisie pinyin à des syllabes attendues (avec tons).
+ * chars : caractère de chaque syllabe (pour tolérer les sandhis de 不 et 一).
+ * Renvoie { letters: bool, tones: [bool], ok: bool, given: bool (au moins un ton saisi) }
+ */
+export function matchPinyin(input, syls, chars = []) {
+  const { letters, digits, marks } = parsePinyin(input);
+  const target = syls.map(sylLetters);
+  if (letters !== target.join('')) return { letters: false, tones: [], ok: false, given: false };
+  const ends = []; let acc = 0; for (const t of target) { acc += t.length; ends.push(acc); }
+  const sylAt = pos => ends.findIndex(e => pos < e);
+  const user = syls.map(() => 0);
+  const bad = new Set();
+  for (const d of digits) {
+    let k = ends.indexOf(d.pos);
+    // erhua : « na3r » (chiffre avant le r final) est accepté comme « nar3 »
+    if (k < 0) { const j = ends.indexOf(d.pos + 1); if (j >= 0 && target[j].endsWith('r') && target[j].length > 1) k = j; }
+    if (k < 0) bad.add(Math.max(0, sylAt(d.pos))); else user[k] = d.tone;
+  }
+  for (const m of marks) { const k = sylAt(m.pos); if (k >= 0) user[k] = m.tone; }
+  const tones = syls.map((s, i) => {
+    if (bad.has(i)) return false;
+    const t = toneOf(s), u = user[i] || 5;
+    if (u === t) return true;
+    const alt = SANDHI_TONES[chars[i]];
+    return !!alt && alt.includes(u);
+  });
+  return { letters: true, tones, ok: tones.every(Boolean), given: digits.length + marks.length > 0 };
+}
+export const hasHan = s => /[\u4e00-\u9fff]/.test(s || '');
+export const hanOnly = keepHan;
+
+// « ni3hao3 » -> « nǐhǎo » (aperçu pendant la saisie)
+export function numberedToMarks(input) {
+  return (input || '').replace(/([a-zA-ZüÜvV:]+?)([1-5])/g, (m, syl, d) => {
+    const base = syl.replace(/u:/gi, 'ü').replace(/v/g, 'ü').replace(/V/g, 'Ü');
+    return +d === 5 ? base : withTone(base, +d);
+  });
 }
