@@ -11,6 +11,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Voix chinoise des sons embarqués (voir scripts/gen-audio.py pour les autres voix)
+      ZH_VOICE: zh-CN-YunyangNeural
     steps:
       - uses: actions/checkout@v4
 
@@ -22,7 +25,12 @@ jobs:
       - name: Dépendances JS
         run: npm ci
 
-      # Prononciation de chaque mot en MP3, embarquée dans l'appli (voir scripts/gen-audio.py)
+      - name: Données HSK + dialogues (vérification du vocabulaire)
+        run: |
+          node scripts/build-data.mjs
+          node scripts/build-dialogues.mjs --stats
+
+      # Prononciation de chaque mot et de chaque phrase, embarquée dans l'appli
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -31,19 +39,18 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/audio
-          key: audio-${{ hashFiles('scripts/hsk1_fr.tsv', 'scripts/gen-audio.py') }}
-          restore-keys: audio-
+          key: audio-${{ env.ZH_VOICE }}-${{ hashFiles('scripts/hsk1_fr.tsv', 'scripts/dialogues.txt', 'scripts/gen-audio.py') }}
+          restore-keys: audio-${{ env.ZH_VOICE }}-
 
       - name: Prononciations (MP3)
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           pip install edge-tts gTTS
           python scripts/gen-audio.py
 
-      - name: Données HSK + build web
+      - name: Build web
         run: |
-          node scripts/build-data.mjs
           npm run build
           npx cap sync android
 
