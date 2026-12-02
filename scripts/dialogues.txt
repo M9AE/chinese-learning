@@ -11,7 +11,7 @@
 她 来 不 来 ？ | Est-ce qu'elle vient ? || 她 来 。 | Elle vient. || 她 不 来 。 | Elle ne vient pas.
 这 是 不 是 你 的 ？ | Est-ce que c'est à toi ? || 是 我 的 。 | C'est à moi. || 不 是 我 的 。 | Ce n'est pas à moi.
 那 是 不 是 他 的 ？ | Est-ce que c'est à lui ? || 是 他 的 。 | C'est à lui. || 那 不 是 他 的 。 | Ce n'est pas à lui.
-他们 去 不 去 ？ | Est-ce qu'ils y vont ? || 他们 也 去 。 | Ils y vont aussi. || 他们 不 去 。 | Ils n'y vont pas.
+他们 去 不 去 ？ | Est-ce qu'ils y vont ? || 他们 去 。 | Ils y vont. || 他们 不 去 。 | Ils n'y vont pas.
 你 用 不 用 ？ | Tu t'en sers ? || 我 用 。 | Oui, je m'en sers. || 我 不 用 。 | Non, je ne m'en sers pas.
 好 不 好 ？ | D'accord ? || 好 ！ | D'accord ! || 不 好 。 | Non, pas d'accord.
 对 不 对 ？ | C'est juste ? || 对 。 | Oui, c'est juste. || 不 对 。 | Non, c'est faux.
@@ -19,7 +19,7 @@
 你 去 过 没有 ？ | Tu y es déjà allé ? || 我 去 过 。 | J'y suis déjà allé. || 我 没 去 过 。 | Je n'y suis jamais allé.
 他 来 了 没有 ？ | Est-il venu ? || 来 了 。 | Oui, il est venu. || 还 没 来 。 | Pas encore.
 你 和 他 去 不 去 ？ | Lui et toi, vous y allez ? || 我们 去 。 | Nous y allons. || 我们 不 去 。 | Nous n'y allons pas.
-她 要 不 要 来 ？ | Est-ce qu'elle veut venir ? || 她 要 来 。 | Elle veut venir. || 她 不 来 了 。 | Elle ne vient plus.
+她 要 不 要 来 ？ | Est-ce qu'elle veut venir ? || 她 要 来 。 | Elle veut venir. || 她 不 来 。 | Elle ne vient pas.
 你 会 不 会 来 ？ | Est-ce que tu viendras ? || 我 会 来 。 | Je viendrai. || 我 不 会 来 。 | Je ne viendrai pas.
 他 说 了 没有 ？ | Est-ce qu'il l'a dit ? || 他 说 了 。 | Il l'a dit. || 他 没 说 。 | Il ne l'a pas dit.
 你 到 了 没有 ？ | Tu es arrivé ? || 我 到 了 。 | Je suis arrivé. || 我 还 没 到 。 | Je ne suis pas encore arrivé.
@@ -42,7 +42,7 @@
 他 比 你 大 吗 ？ | Est-il plus âgé que toi ? || 他 比 我 大 。 | Il est plus âgé que moi. || 他 没有 我 大 。 | Il est moins âgé que moi.
 人 多 吗 ？ | Il y a beaucoup de monde ? || 人 很 多 。 | Il y a beaucoup de monde. || 人 不 多 。 | Il n'y a pas beaucoup de monde.
 你 还 要 吗 ？ | Tu en veux encore ? || 不 要 了 。 | Je n'en veux plus. || 还 要 一 个 。 | J'en veux encore un.
-还有 吗 ？ | Il en reste ? || 还有 。 | Oui, il en reste. || 没有 了 。 | Il n'y en a plus.
+还 有 吗 ？ | Il en reste ? || 还 有 。 | Oui, il en reste. || 没有 了 。 | Il n'y en a plus.
 你 今天 来 吗 ？ | Tu viens aujourd'hui ? || 来 。 | Oui, je viens. || 我 今天 不 来 。 | Je ne viens pas aujourd'hui.
 你 还 会 再 来 吗 ？ | Tu reviendras ? || 我 会 再 来 的 。 | Je reviendrai. || 我 不 会 再 来 了 。 | Je ne reviendrai plus.
 这 个 月 你 去 吗 ？ | Tu y vas ce mois-ci ? || 这 个 月 去 。 | Oui, ce mois-ci. || 这 个 月 不 去 。 | Pas ce mois-ci.
@@ -74,7 +74,7 @@
 你 几 点 到 ？ | À quelle heure arrives-tu ? || 我 两 点 到 。 | J'arrive à deux heures. || 三 点 到 。 | À trois heures.
 你 现在 在 这里 吗 ？ | Tu es ici en ce moment ? || 我 现在 在 这里 。 | Oui, je suis ici. || 我 现在 不 在 。 | Je n'y suis pas en ce moment.
 你 看 了 吗 ？ | Tu l'as regardé ? || 看 了 。 | Oui. || 还 没 看 。 | Pas encore.
-你 要 看 吗 ？ | Tu veux voir ? || 我 要 看 。 | Oui, je veux voir. || 我 不 看 了 。 | Non, ça ira.
+你 要 看 吗 ？ | Tu veux voir ? || 我 要 看 。 | Oui, je veux voir. || 我 不 看 。 | Non, je ne veux pas voir.
 现在 能 开 车 吗 ？ | On peut conduire maintenant ? || 能 。 | Oui. || 现在 不 能 。 | Pas maintenant.
 你 现在 去 还是 三 点 去 ？ | Tu y vas maintenant ou à trois heures ? || 我 现在 去 。 | J'y vais maintenant. || 三 点 去 。 | À trois heures.
 他 几 点 开 车 来 ？ | À quelle heure vient-il en voiture ? || 他 两 点 开 车 来 。 | Il vient en voiture à deux heures.
@@ -112,14 +112,13 @@
 今天 几 号 ？ | On est le combien aujourd'hui ? || 今天 三 号 。 | Nous sommes le 3. || 今天 二 号 。 | Nous sommes le 2.
 我们 快 点 走 吧 ？ | On se dépêche ? || 好 ， 快 走 吧 ！ | D'accord, vite ! || 不 用 ， 还 早 。 | Pas besoin, il est encore tôt.
 这 是 真 的 吗 ？ | C'est vrai ? || 是 真 的 。 | C'est vrai. || 不 是 真 的 。 | Ce n'est pas vrai.
-你 要 做 什么 ？ | Qu'est-ce que tu veux faire ? || 我 要 找 他 。 | Je veux le trouver. || 我 要 吃 。 | Je veux manger.
+你 要 做 什么 ？ | Qu'est-ce que tu veux faire ? || 我 要 找 他 。 | Je veux aller le voir. || 我 要 吃 。 | Je veux manger.
 你 现在 能 做 吗 ？ | Peux-tu le faire maintenant ? || 能 ， 我 现在 做 。 | Oui, je le fais maintenant. || 现在 不 能 。 | Pas maintenant.
 那 个 女人 是 谁 ？ | Qui est cette femme ? || 她 是 我 的 女儿 。 | C'est ma fille.
 你 回 来 了 ？ | Tu es rentré ? || 我 回来 了 。 | Je suis rentré.
-你 几 点 回 ？ | À quelle heure rentres-tu ? || 我 三 点 回 。 | Je rentre à trois heures.
 你 要 这些 还是 那些 ？ | Tu veux ceux-ci ou ceux-là ? || 我 要 这些 。 | Je veux ceux-ci. || 那些 。 | Ceux-là.
 这些 是 你 的 吗 ？ | Ceux-ci sont à toi ? || 是 我 的 。 | Oui, ils sont à moi. || 有些 是 我 的 。 | Certains sont à moi.
-他 正在 吃 吗 ？ | Est-il en train de manger ? || 对 ， 他 正在 吃 。 | Oui, il mange. || 他 吃 了 。 | Il a déjà mangé.
+他 正在 吃 吗 ？ | Est-il en train de manger ? || 对 ， 他 正在 吃 。 | Oui, il mange. || 没有 ， 他 在 看 书 。 | Non, il lit.
 你 在 做 什么 呢 ？ | Qu'est-ce que tu es en train de faire ? || 我 正在 看 呢 。 | Je suis en train de regarder.
 你 要 买 什么 ？ | Que veux-tu acheter ? || 我 要 买 水 。 | Je veux acheter de l'eau. || 我 什么 都 不 买 。 | Je n'achète rien.
 你 买 了 吗 ？ | Tu l'as acheté ? || 买 了 。 | Oui. || 还 没 买 。 | Pas encore.
@@ -147,7 +146,7 @@
 这 个 多少 钱 ？ | Combien coûte celui-ci ? || 十 元 。 | Dix yuans. || 五 元 。 | Cinq yuans.
 你 家 有 几 口 人 ？ | Combien êtes-vous dans ta famille ? || 我 家 有 三 口 人 。 | Nous sommes trois. || 五 口 人 。 | Cinq personnes.
 你 想 去 吗 ？ | Tu as envie d'y aller ? || 我 想 去 。 | Oui, j'ai envie d'y aller. || 我 不 想 去 。 | Je n'ai pas envie d'y aller.
-你 想 吃 什么 ？ | Qu'as-tu envie de manger ? || 我 什么 都 想 吃 。 | J'ai envie de tout. || 我 不 想 吃 。 | Je n'ai pas faim.
+你 想 吃 什么 ？ | Qu'as-tu envie de manger ? || 我 什么 都 想 吃 。 | J'ai envie de tout. || 我 不 想 吃 。 | Je n'ai pas envie de manger.
 怎么 去 ？ | Comment on y va ? || 开 车 去 。 | En voiture. || 走路 去 。 | À pied.
 你 怎么 来 的 ？ | Comment es-tu venu ? || 我 开 车 来 的 。 | Je suis venu en voiture. || 我 走路 来 的 。 | Je suis venu à pied.
 现在 几 点 几 分 ？ | Quelle heure est-il exactement ? || 三 点 十 分 。 | Trois heures dix. || 两 点 五 分 。 | Deux heures cinq.
@@ -159,8 +158,8 @@
 你 家 在 什么 地方 ？ | Où est ta maison ? || 我 家 在 这里 。 | Ma maison est ici. || 我 家 在 那里 。 | Ma maison est là-bas.
 你 住 在 什么 地方 ？ | Où habites-tu ? || 我 住 在 这里 。 | J'habite ici. || 我 住 在 那里 。 | J'habite là-bas.
 你 几 点 回家 ？ | À quelle heure rentres-tu chez toi ? || 我 五 点 回家 。 | Je rentre à cinq heures. || 十 点 。 | À dix heures.
-那 是 真的 吗 ？ | C'est vraiment vrai ? || 真的 。 | Vraiment. || 不 是 真的 。 | Ce n'est pas vrai.
-你 还 要 别的 吗 ？ | Tu veux autre chose ? || 不 要 了 ， 我 有 了 。 | Non merci, j'ai ce qu'il faut. || 我 还 要 水 。 | Je veux aussi de l'eau.
+那 是 真的 吗 ？ | C'est vrai ? || 真的 。 | Oui, c'est vrai. || 不 是 真的 。 | Ce n'est pas vrai.
+你 还 要 别的 吗 ？ | Tu veux autre chose ? || 不 要 了 。 | Non, ça ira. || 我 还 要 水 。 | Je veux aussi de l'eau.
 你 回家 了 吗 ？ | Tu es rentré à la maison ? || 我 回家 了 。 | Je suis rentré. || 还 没 回家 。 | Pas encore.
 你 想 买 几 本 书 ？ | Combien de livres veux-tu acheter ? || 我 想 买 五 本 。 | Je veux en acheter cinq. || 一 本 。 | Un seul.
 这 本 书 多少 钱 ？ | Combien coûte ce livre ? || 十 五 元 。 | Quinze yuans. || 四 十 元 。 | Quarante yuans.
@@ -194,7 +193,7 @@
 我们 一起 去 吧 ？ | On y va ensemble ? || 好 ， 一起 去 。 | D'accord, allons-y ensemble. || 你 先 去 吧 。 | Vas-y d'abord.
 你 有 时间 吗 ？ | As-tu du temps ? || 有 时间 。 | Oui, j'ai le temps. || 我 现在 没有 时间 。 | Je n'ai pas le temps maintenant.
 你 什么 时候 来 ？ | Quand viens-tu ? || 我 下午 来 。 | Je viens cet après-midi. || 我 马上 就 来 。 | J'arrive tout de suite.
-你 什么 时候 回家 ？ | Quand rentres-tu à la maison ? || 我 下午 回家 。 | Je rentre cet après-midi. || 我 今年 不 回家 了 。 | Je ne rentre pas cette année.
+你 什么 时候 回家 ？ | Quand rentres-tu à la maison ? || 我 下午 回家 。 | Je rentre cet après-midi. || 我 马上 回家 。 | Je rentre tout de suite.
 去 那里 要 几 个 小时 ？ | Combien d'heures faut-il pour y aller ? || 两 个 小时 。 | Deux heures. || 要 三 个 小时 。 | Il faut trois heures.
 你 看见 他 了 吗 ？ | Tu l'as vu ? || 我 看见 他 了 。 | Je l'ai vu. || 没 看见 。 | Je ne l'ai pas vu.
 你 听到 什么 了 ？ | Qu'as-tu entendu ? || 什么 都 没 听到 。 | Je n'ai rien entendu.
@@ -203,10 +202,10 @@
 你 妈妈 今年 多 大 了 ？ | Quel âge a ta mère cette année ? || 她 今年 六 十 岁 了 。 | Elle a soixante ans cette année.
 这 个 重 吗 ？ | C'est lourd ? || 很 重 。 | C'est très lourd. || 不 重 。 | Ce n'est pas lourd.
 这 个 重要 吗 ？ | C'est important ? || 很 重要 。 | C'est très important. || 不 太 重要 。 | Pas très important.
-他 是 男 的 还是 女 的 ？ | C'est un homme ou une femme ? || 是 男 的 。 | C'est un homme. || 是 女 的 。 | C'est une femme.
+那 个 人 是 男 的 还是 女 的 ？ | C'est un homme ou une femme ? || 是 男 的 。 | C'est un homme. || 是 女 的 。 | C'est une femme.
 你 去年 去 了 吗 ？ | Tu y es allé l'année dernière ? || 我 去年 去 了 。 | J'y suis allé l'année dernière. || 去年 没 去 。 | Pas l'année dernière.
 现在 几 点 了 ？ | Quelle heure est-il maintenant ? || 三 点 半 。 | Trois heures et demie. || 十 点 半 了 。 | Il est dix heures et demie.
-你 是 怎么 来 的 ？ | Comment es-tu venu ? || 我 坐 车 来 的 。 | Je suis venu en voiture. || 我 走路 来 的 。 | Je suis venu à pied.
+你 是 怎么 来 的 ？ | Comment es-tu venu ? || 我 坐 车 来 的 。 | Je suis venu en transport (bus, taxi…). || 我 走路 来 的 。 | Je suis venu à pied.
 你 花 了 多少 钱 ？ | Combien as-tu dépensé ? || 我 花 了 十 块 。 | J'ai dépensé dix yuans. || 没 花 钱 。 | Je n'ai rien dépensé.
 你 在 家 里 吗 ？ | Tu es à la maison ? || 我 在 家 里 。 | Je suis à la maison. || 我 不 在 家 。 | Je ne suis pas à la maison.
 你 回到 家 了 吗 ？ | Es-tu arrivé chez toi ? || 回到 了 。 | Oui, je suis arrivé. || 还 没 回到 家 。 | Pas encore.
@@ -238,13 +237,13 @@
 你 要 白 的 吗 ？ | Tu veux le blanc ? || 对 ， 我 要 白 的 。 | Oui, je veux le blanc. || 不 要 白 的 。 | Pas le blanc.
 你 明天 工作 吗 ？ | Tu travailles demain ? || 明天 工作 。 | Oui, demain je travaille. || 明天 不 工作 。 | Demain je ne travaille pas.
 你 明白 了 吗 ？ | Tu as compris ? || 明白 了 。 | J'ai compris. || 我 还 不 明白 。 | Je ne comprends pas encore.
-这里 远 吗 ？ | C'est loin d'ici ? || 不 远 。 | Ce n'est pas loin. || 很 远 。 | C'est très loin.
+那里 远 吗 ？ | C'est loin, là-bas ? || 不 远 。 | Ce n'est pas loin. || 很 远 。 | C'est très loin.
 你 家 远 吗 ？ | Ta maison est loin ? || 不 远 ， 走路 去 就 行 。 | Pas loin, on peut y aller à pied. || 很 远 ， 要 开 车 。 | Très loin, il faut prendre la voiture.
 你 的 手机 在 什么 地方 ？ | Où est ton téléphone portable ? || 在 我 包 里 。 | Dans mon sac. || 我 找 不 到 了 。 | Je ne le trouve plus.
-你 有 手机 吗 ？ | As-tu un téléphone portable ? || 有 。 | Oui. || 我 的 手机 没 电 了 。 | Mon portable n'a plus de batterie.
+你 有 手机 吗 ？ | As-tu un téléphone portable ? || 有 。 | Oui. || 我 没有 手机 。 | Je n'en ai pas.
 你 坐 飞机 去 吗 ？ | Tu y vas en avion ? || 对 ， 坐 飞机 去 。 | Oui, en avion. || 不 ， 我 开 车 去 。 | Non, j'y vais en voiture.
 他 高 吗 ？ | Est-il grand ? || 他 很 高 。 | Il est très grand. || 他 不 高 。 | Il n'est pas grand.
-你 能 送 我 吗 ？ | Peux-tu me raccompagner ? || 好 ， 我 送 你 。 | D'accord, je te raccompagne. || 对不起 ， 我 今天 很 忙 。 | Désolé, je suis très occupé aujourd'hui.
+你 能 送 我 回家 吗 ？ | Peux-tu me raccompagner chez moi ? || 好 ， 我 送 你 。 | D'accord, je te raccompagne. || 对不起 ， 我 今天 很 忙 。 | Désolé, je suis très occupé aujourd'hui.
 你 忙 吗 ？ | Tu es occupé ? || 我 很 忙 。 | Je suis très occupé. || 不 忙 。 | Pas occupé.
 你 能 帮 我 吗 ？ | Peux-tu m'aider ? || 能 。 | Oui. || 对不起 ， 我 现在 很 忙 。 | Désolé, je suis très occupé maintenant.
 你 在 学 什么 ？ | Qu'est-ce que tu apprends ? || 我 在 学 中文 。 | J'apprends le chinois.
@@ -253,7 +252,7 @@
 今天 是 你 的 生日 吗 ？ | C'est ton anniversaire aujourd'hui ? || 是 ！ | Oui ! || 不 是 ， 明天 是 。 | Non, c'est demain.
 你 跟 谁 一起 去 ？ | Avec qui y vas-tu ? || 我 跟 我 妈妈 一起 去 。 | J'y vais avec ma mère. || 我 一 个 人 去 。 | J'y vais seul.
 你 学 了 几 年 了 ？ | Ça fait combien d'années que tu étudies ? || 学 了 一 年 了 。 | Ça fait un an. || 我 学 了 半 年 。 | J'étudie depuis six mois.
-你 在 什么 大学 学习 ？ | Dans quelle université étudies-tu ? || 我 在 北京 的 大学 学习 。 | J'étudie dans une université de Pékin.
+你 在 什么 大学 学习 ？ | Dans quelle université étudies-tu ? || 我 在 北京 大学 学习 。 | J'étudie à l'université de Pékin.
 这 个 字 你 认识 吗 ？ | Tu connais ce caractère ? || 认识 。 | Oui. || 不 认识 ， 这 个 字 很 难 。 | Non, ce caractère est difficile.
 你 高兴 吗 ？ | Tu es content ? || 我 很 高兴 ！ | Je suis très content ! || 不 太 高兴 。 | Pas très content.
 你 家人 都 好 吗 ？ | Ta famille va bien ? || 都 很 好 。 | Tout le monde va bien. || 我 妈妈 不 太 好 。 | Ma mère ne va pas très bien.
@@ -262,10 +261,10 @@
 这 个 字 怎么 写 ？ | Comment s'écrit ce caractère ? || 我 写 给 你 看 。 | Je te l'écris pour te montrer.
 对不起 ！ | Pardon ! || 没 什么 。 | Ce n'est rien. || 没关系 。 | Ce n'est pas grave.
 你 买 什么 东西 ？ | Qu'est-ce que tu achètes ? || 我 买 一些 东西 。 | J'achète quelques affaires. || 我 买 水 。 | J'achète de l'eau.
-你 身体 好 吗 ？ | Comment va ta santé ? || 我 身体 很 好 。 | Je suis en bonne santé. || 不 太 好 。 | Pas très bien.
+你 身体 好 吗 ？ | Tu es en bonne santé ? || 我 身体 很 好 。 | Je suis en bonne santé. || 不 太 好 。 | Pas très bien.
 你 今天 穿 什么 ？ | Qu'est-ce que tu mets aujourd'hui ? || 我 穿 白 的 。 | Je mets le blanc.
 你 能 进去 吗 ？ | Peux-tu entrer ? || 能 。 | Oui. || 门 没 开 ， 进 不 去 。 | La porte n'est pas ouverte, impossible d'entrer.
-你 的 东西 都 在 这里 吗 ？ | Toutes tes affaires sont ici ? || 都 在 这里 。 | Tout est ici. || 还有 一些 在 车 里 。 | Il en reste dans la voiture.
+你 的 东西 都 在 这里 吗 ？ | Toutes tes affaires sont ici ? || 都 在 这里 。 | Tout est ici. || 还 有 一些 在 车 里 。 | Il en reste dans la voiture.
 
 # ---------- Leçons 31 à 40 ----------
 今天 天气 好 吗 ？ | Il fait beau aujourd'hui ? || 今天 天气 很 好 。 | Il fait très beau aujourd'hui. || 天气 不 太 好 。 | Le temps n'est pas terrible.
@@ -274,31 +273,31 @@
 最好 现在 去 ， 对 吗 ？ | Le mieux est d'y aller maintenant, non ? || 对 ， 现在 去 最好 。 | Oui, maintenant c'est le mieux. || 明天 去 也 行 。 | Demain, ça va aussi.
 你 有时候 去 吗 ？ | Il t'arrive d'y aller ? || 有时候 去 。 | Parfois. || 很 少 去 。 | Rarement.
 你 能 帮忙 吗 ？ | Peux-tu donner un coup de main ? || 能 ！ | Oui ! || 对不起 ， 我 没有 时间 。 | Désolé, je n'ai pas le temps.
-在 左 还是 在 右 ？ | À gauche ou à droite ? || 在 左 。 | À gauche. || 在 右 。 | À droite.
+在 左边 还是 在 右边 ？ | À gauche ou à droite ? || 在 左边 。 | À gauche. || 在 右边 。 | À droite.
 请 进来 ！ | Entrez, je vous prie ! || 好 ， 我 进来 了 。 | D'accord, j'entre.
 这 个 好看 吗 ？ | C'est joli ? || 很 好看 ！ | Très joli ! || 不 太 好看 。 | Pas très joli.
-你 笑 什么 ？ | Pourquoi tu ris ? || 没 什么 。 | Pour rien.
+你 笑 什么 ？ | De quoi tu ris ? || 没 什么 。 | Pour rien.
 门 关 了 吗 ？ | La porte est fermée ? || 关 了 。 | Oui, elle est fermée. || 还 没 关 。 | Pas encore.
-在 中间 吗 ？ | C'est au milieu ? || 对 ， 在 中间 。 | Oui, au milieu. || 不 ， 在 右 。 | Non, à droite.
+在 中间 吗 ？ | C'est au milieu ? || 对 ， 在 中间 。 | Oui, au milieu. || 不 ， 在 右边 。 | Non, à droite.
 我们 在 什么 地点 见 ？ | À quel endroit on se retrouve ? || 在 这里 见 。 | Ici. || 在 门口 见 吧 。 | Retrouvons-nous à l'entrée.
 你 要 一 杯 水 吗 ？ | Tu veux un verre d'eau ? || 要 ， 我 要 一 杯 。 | Oui, un verre. || 不 要 ， 我 不 渴 。 | Non, je n'ai pas soif.
 你 觉得 这 个 好 吗 ？ | Tu trouves que celui-ci est bien ? || 我 觉得 很 好 。 | Je le trouve très bien. || 我 觉得 不 太 好 。 | Je ne le trouve pas terrible.
 你 记得 他 吗 ？ | Tu te souviens de lui ? || 记得 。 | Oui. || 我 不 记得 了 。 | Je ne m'en souviens plus.
 你 吃 肉 吗 ？ | Tu manges de la viande ? || 我 吃 肉 。 | Je mange de la viande. || 我 不 吃 肉 。 | Je ne mange pas de viande.
-我们 坐 汽车 去 吗 ？ | On y va en bus ? || 对 ， 坐 汽车 去 。 | Oui, en bus. || 走路 去 吧 。 | Allons-y à pied.
+我们 坐 汽车 去 吗 ？ | On y va en voiture ? || 对 ， 坐 汽车 去 。 | Oui, en voiture. || 走路 去 吧 。 | Allons-y à pied.
 你 是 哪 国 人 ？ | De quel pays es-tu ? || 我 是 中国 人 。 | Je suis chinois.
 你 去 哪里 ？ | Où vas-tu ? || 我 去 学校 。 | Je vais à l'école. || 我 回家 。 | Je rentre à la maison.
 你 昨天 去 了 哪里 ？ | Où es-tu allé hier ? || 我 昨天 去 了 学校 。 | Hier je suis allé à l'école. || 我 昨天 在 家 。 | Hier j'étais à la maison.
-他 生气 了 吗 ？ | Il s'est fâché ? || 他 生气 了 。 | Il s'est fâché. || 没有 ， 他 不 生气 。 | Non, il n'est pas fâché.
+他 生气 了 吗 ？ | Il s'est fâché ? || 他 生气 了 。 | Il s'est fâché. || 没有 ， 他 没 生气 。 | Non, il ne s'est pas fâché.
 你 昨天 几 点 回家 的 ？ | À quelle heure es-tu rentré hier ? || 我 昨天 十 点 回家 的 。 | Je suis rentré à dix heures hier.
 你 上午 去 学校 吗 ？ | Tu vas à l'école ce matin ? || 上午 去 。 | Oui, ce matin. || 我 下午 去 。 | J'y vais cet après-midi.
 你 的 手机 在 地上 吗 ？ | Ton téléphone est par terre ? || 对 ， 在 地上 。 | Oui, par terre. || 不 在 ， 在 床 上 。 | Non, il est sur le lit.
 你 等 一会儿 ， 好 吗 ？ | Attends un moment, d'accord ? || 好 ， 我 等 你 。 | D'accord, je t'attends.
 你 看 电视 吗 ？ | Tu regardes la télévision ? || 我 很 少 看 电视 。 | Je regarde rarement la télé. || 我 有时候 看 。 | Parfois.
 你 忘 了 吗 ？ | Tu as oublié ? || 我 忘 了 ！ | J'ai oublié ! || 没 忘 。 | Non, je n'ai pas oublié.
-你 记住 了 吗 ？ | Tu as retenu ? || 记住 了 。 | C'est retenu. || 还 没 记住 。 | Pas encore.
+你 记住 了 吗 ？ | Tu as retenu ? || 记住 了 。 | Oui, je l'ai retenu. || 还 没 记住 。 | Pas encore.
 今天 冷 吗 ？ | Il fait froid aujourd'hui ? || 很 冷 。 | Il fait très froid. || 不 冷 。 | Il ne fait pas froid.
-医院 在 什么 地方 ？ | Où est l'hôpital ? || 不 远 ， 在 那里 。 | Pas loin, là-bas.
+医院 在 什么 地方 ？ | Où est l'hôpital ? || 在 那里 。 | Là-bas.
 你 下次 什么 时候 来 ？ | Quand viens-tu la prochaine fois ? || 下 个 月 。 | Le mois prochain. || 明年 来 。 | L'année prochaine.
 你 忘记 什么 东西 了 吗 ？ | Tu as oublié quelque chose ? || 我 忘记 手机 了 ！ | J'ai oublié mon portable ! || 没有 。 | Non.
 您 好 ！ | Bonjour ! (poli) || 您 好 ！ | Bonjour !
@@ -329,7 +328,7 @@
 火车 几 点 开 ？ | À quelle heure part le train ? || 下午 三 点 开 。 | Il part à trois heures de l'après-midi. || 九 点 十 分 。 | À neuf heures dix.
 明天 有 考试 吗 ？ | Il y a un examen demain ? || 有 。 | Oui. || 没有 ， 下 个 月 考 。 | Non, l'examen est le mois prochain.
 你 上次 什么 时候 来 的 ？ | Quand es-tu venu la dernière fois ? || 去年 。 | L'année dernière. || 上 个 月 。 | Le mois dernier.
-医院 在 右边 吗 ？ | L'hôpital est à droite ? || 对 ， 在 右边 。 | Oui, à droite. || 不 ， 在 左 。 | Non, à gauche.
+医院 在 右边 吗 ？ | L'hôpital est à droite ? || 对 ， 在 右边 。 | Oui, à droite. || 不 ， 在 左边 。 | Non, à gauche.
 请 这边 走 ， 好 吗 ？ | Par ici, s'il vous plaît ? || 好 。 | D'accord.
 你 几 点 上学 ？ | À quelle heure vas-tu à l'école ? || 我 七 点 半 上学 。 | Je pars à l'école à sept heures et demie.
 你 是 男生 还是 女生 ？ | Tu es un garçon ou une fille ? || 我 是 男生 。 | Je suis un garçon. || 女生 。 | Une fille.
@@ -359,7 +358,7 @@
 你 在 中学 工作 吗 ？ | Tu travailles dans un collège ? || 对 ， 我 是 中学 老师 。 | Oui, je suis professeur au collège.
 你 去 过 国外 吗 ？ | Es-tu déjà allé à l'étranger ? || 去 过 。 | Oui. || 没 去 过 。 | Jamais.
 机场 远 吗 ？ | L'aéroport est loin ? || 很 远 ， 要 一 个 小时 。 | Très loin, il faut une heure. || 不 远 。 | Pas loin.
-你 怎么 去 机场 ？ | Comment vas-tu à l'aéroport ? || 坐 车 去 。 | En voiture. || 打车 去 。 | En taxi.
+你 怎么 去 机场 ？ | Comment vas-tu à l'aéroport ? || 坐 车 去 。 | En transport (bus ou voiture). || 打车 去 。 | En taxi.
 你 是 外国 人 吗 ？ | Es-tu étranger ? || 是 ， 我 是 外国 人 。 | Oui, je suis étranger. || 不 是 ， 我 是 中国 人 。 | Non, je suis chinois.
 这 本 书 有 多少 页 ？ | Ce livre a combien de pages ? || 一 百 页 。 | Cent pages. || 三 百 二 十 页 。 | Trois cent vingt pages.
 你 病 了 吗 ？ | Tu es malade ? || 我 病 了 。 | Je suis malade. || 没有 ， 我 很 好 。 | Non, je vais bien.
@@ -367,14 +366,14 @@
 你 常常 上网 吗 ？ | Tu vas souvent sur Internet ? || 常常 上网 。 | Souvent. || 很 少 。 | Rarement.
 你 在 网上 买 东西 吗 ？ | Tu achètes des choses en ligne ? || 我 常常 在 网上 买 东西 。 | J'achète souvent en ligne. || 不 买 。 | Non.
 你 有 姐姐 吗 ？ | As-tu une grande sœur ? || 我 有 一 个 姐姐 。 | J'ai une grande sœur. || 没有 。 | Non.
-这 个 歌 好听 吗 ？ | Cette chanson est jolie ? || 很 好听 ！ | Très jolie ! || 不 太 好听 。 | Pas terrible.
+你 觉得 好听 吗 ？ | Tu trouves ça agréable à écouter ? || 很 好听 ！ | Très agréable ! || 不 太 好听 。 | Pas terrible.
 你 生病 了 吗 ？ | Tu es tombé malade ? || 对 ， 我 要 去 医院 。 | Oui, je dois aller à l'hôpital. || 没有 。 | Non.
 小姐 ， 我 要 一 杯 水 。 | Mademoiselle, un verre d'eau s'il vous plaît. || 好 ， 马上 来 。 | D'accord, j'arrive tout de suite.
 你 今天 开会 吗 ？ | Tu as une réunion aujourd'hui ? || 下午 开会 。 | Cet après-midi. || 今天 不 开会 。 | Pas de réunion aujourd'hui.
 你 的 钱包 在 哪儿 ？ | Où est ton portefeuille ? || 在 包 里 。 | Dans mon sac. || 我 找 不 到 我 的 钱包 了 ！ | Je ne trouve plus mon portefeuille !
 你 是 大学生 吗 ？ | Es-tu étudiant à l'université ? || 我 是 大学生 。 | Je suis étudiant. || 不 是 ， 我 工作 了 。 | Non, je travaille.
 车站 在 哪儿 ？ | Où est la gare ? || 在 前边 。 | Devant. || 车站 在 那边 。 | La gare est par là.
-路上 车 多 吗 ？ | Il y a du monde sur la route ? || 车 很 多 。 | Il y a beaucoup de voitures. || 车 不 多 。 | Peu de voitures.
+路上 车 多 吗 ？ | Il y a beaucoup de circulation ? || 车 很 多 。 | Il y a beaucoup de voitures. || 车 不 多 。 | Peu de voitures.
 你 走路 去 吗 ？ | Tu y vas à pied ? || 对 ， 走路 去 。 | Oui, à pied. || 不 ， 太 远 了 。 | Non, c'est trop loin.
 你 的 房间 在 左边 吗 ？ | Ta chambre est à gauche ? || 对 ， 在 左边 。 | Oui, à gauche. || 在 右边 。 | À droite.
 今天 热 吗 ？ | Il fait chaud aujourd'hui ? || 很 热 ！ | Très chaud ! || 不 热 。 | Il ne fait pas chaud.
@@ -386,9 +385,9 @@
 你 跑 什么 ？ | Pourquoi tu cours ? || 车 要 开 了 ！ | Le bus va partir !
 你 在 读 什么 书 ？ | Quel livre lis-tu ? || 我 在 读 中文 书 。 | Je lis un livre en chinois.
 你 晚上 几 点 睡觉 ？ | À quelle heure te couches-tu ? || 我 十 一 点 睡觉 。 | Je me couche à onze heures. || 十 点 半 。 | Dix heures et demie.
-你 会 唱 中文 歌 吗 ？ | Sais-tu chanter des chansons chinoises ? || 会 唱 一 个 。 | J'en sais une. || 不 会 。 | Non.
+你 会 唱 中文 歌 吗 ？ | Sais-tu chanter des chansons chinoises ? || 会 ， 我 会 唱 。 | Oui, je sais en chanter. || 不 会 。 | Non.
 他 是 你 朋友 吗 ？ | C'est ton ami ? || 是 ， 他 是 我 的 朋友 。 | Oui, c'est mon ami. || 不 是 ， 我 不 认识 他 。 | Non, je ne le connais pas.
-你 在 哪儿 上车 ？ | Où montes-tu dans le bus ? || 在 学校 门口 。 | Devant l'école. || 在 这儿 上车 。 | Ici.
+你 在 哪儿 上车 ？ | Où montes-tu (dans le bus, le train…) ? || 在 学校 门口 。 | Devant l'école. || 在 这儿 上车 。 | Ici.
 你 有 女朋友 吗 ？ | As-tu une petite amie ? || 有 。 | Oui. || 还 没有 。 | Pas encore.
 你 有 男朋友 吗 ？ | As-tu un petit ami ? || 有 。 | Oui. || 没有 。 | Non.
 你 爷爷 多 大 了 ？ | Quel âge a ton grand-père ? || 他 八 十 岁 了 。 | Il a quatre-vingts ans.
@@ -406,7 +405,7 @@
 门票 多少 钱 ？ | Combien coûte l'entrée ? || 五 十 块 。 | Cinquante yuans. || 一 百 块 一 个 人 。 | Cent yuans par personne.
 机票 贵 吗 ？ | Le billet d'avion est cher ? || 很 贵 。 | Très cher. || 不 太 贵 。 | Pas très cher.
 这里 很 有名 吗 ？ | Cet endroit est célèbre ? || 很 有名 。 | Très célèbre. || 不 太 有名 。 | Pas très célèbre.
-在 前边 的 路口 吗 ？ | C'est au prochain carrefour ? || 对 ， 在 路口 左边 。 | Oui, à gauche du carrefour. || 不 是 ， 还 要 走 。 | Non, il faut continuer.
+在 前边 的 路口 吗 ？ | C'est au prochain carrefour ? || 对 ， 在 路口 左边 。 | Oui, à gauche du carrefour. || 不 是 ， 还 要 走 一会儿 。 | Non, il faut marcher encore un peu.
 你 要 杯子 吗 ？ | Tu veux un verre ? || 要 一 个 。 | Oui, un. || 不 要 。 | Non.
 
 # ---------- Leçons 51 à 64 ----------
@@ -432,7 +431,7 @@
 你 累 了 吗 ？ | Tu es fatigué ? || 有 一点儿 累 。 | Un peu. || 不 累 。 | Non.
 对不起 ， 我 来 晚 了 ！ | Désolé, je suis en retard ! || 没关系 。 | Ce n'est pas grave.
 你 能 告诉 我 你 的 电话 吗 ？ | Peux-tu me donner ton numéro ? || 好 ， 我 写 给 你 。 | D'accord, je te l'écris.
-你 住 几 楼 ？ | Tu habites à quel étage ? || 我 住 五 楼 。 | J'habite au cinquième étage. || 我 住 在 楼下 。 | J'habite en bas.
+你 住 几 楼 ？ | Tu habites à quel étage ? || 我 住 五 楼 。 | J'habite au 5e (4e étage en France). || 我 住 二 楼 。 | J'habite au 2e (1er étage en France).
 这 个 太 贵 了 ， 有 别的 吗 ？ | C'est trop cher, vous avez autre chose ? || 有 ， 这 个 不 贵 。 | Oui, celui-ci n'est pas cher. || 没有 了 。 | Il n'y en a pas d'autre.
 你 前天 去 哪儿 了 ？ | Où es-tu allé avant-hier ? || 我 前天 去 了 北京 。 | Avant-hier je suis allé à Pékin. || 我 在 家 。 | J'étais à la maison.
 你 妈妈 在 楼上 吗 ？ | Ta mère est en haut ? || 在 楼上 。 | Oui, en haut. || 在 楼下 。 | En bas.
@@ -460,7 +459,7 @@
 你 喜欢 北京 吗 ？ | Tu aimes Pékin ? || 我 很 喜欢 北京 。 | J'aime beaucoup Pékin. || 我 还 没 去 过 北京 。 | Je ne suis pas encore allé à Pékin.
 你 喜欢 什么 ？ | Qu'est-ce que tu aimes ? || 我 喜欢 看 书 。 | J'aime lire. || 我 喜欢 打球 。 | J'aime jouer au ballon.
 你 喜欢 喝 什么 ？ | Qu'aimes-tu boire ? || 我 喜欢 喝 茶 。 | J'aime boire du thé. || 牛奶 。 | Du lait.
-你 能 介绍 一下儿 吗 ？ | Peux-tu présenter un peu ? || 好 ， 他 是 我 的 朋友 。 | D'accord, c'est mon ami.
+你 能 介绍 一下儿 吗 ？ | Peux-tu faire les présentations ? || 好 ， 他 是 我 的 朋友 。 | D'accord, c'est mon ami.
 我们 打车 去 吗 ？ | On y va en taxi ? || 好 ， 打车 去 。 | D'accord, en taxi. || 不 用 ， 走路 去 。 | Pas besoin, allons-y à pied.
 学校 在 西边 吗 ？ | L'école est à l'ouest ? || 对 ， 在 西边 。 | Oui, à l'ouest. || 不 ， 在 东边 。 | Non, à l'est.
 你 喜欢 吃 包子 吗 ？ | Tu aimes les baozi ? || 喜欢 ！ | Oui ! || 不 喜欢 。 | Non.
@@ -499,7 +498,7 @@
 谢谢 你 ！ | Merci ! || 不客气 。 | De rien. || 没 什么 。 | Ce n'est rien.
 
 # ---------- Voyage (compléments) ----------
-请问 ， 机场 怎么 走 ？ | Excusez-moi, comment aller à l'aéroport ? || 打车 去 最好 。 | Le mieux est d'y aller en taxi. || 坐 汽车 去 。 | Prenez le bus.
+请问 ， 机场 怎么 走 ？ | Excusez-moi, comment aller à l'aéroport ? || 打车 去 最好 。 | Le mieux est d'y aller en taxi. || 我 也 不 知道 。 | Je ne sais pas non plus.
 请问 ， 这里 有 洗手间 吗 ？ | Excusez-moi, il y a des toilettes ici ? || 有 ， 在 那边 。 | Oui, par là. || 没有 。 | Non.
 这 个 菜 好吃 吗 ？ | Ce plat est bon ? || 非常 好吃 ！ | Délicieux ! || 还 行 。 | Pas mal.
 你们 有 米饭 吗 ？ | Vous avez du riz ? || 有 。 | Oui. || 没有 了 。 | Il n'y en a plus.
@@ -511,13 +510,13 @@
 这里 能 打车 吗 ？ | On peut prendre un taxi ici ? || 能 。 | Oui. || 不 能 ， 去 路口 打车 吧 。 | Non, va au carrefour pour en prendre un.
 你 在 中国 住 了 几 年 ？ | Combien d'années as-tu vécu en Chine ? || 两 年 。 | Deux ans. || 我 在 中国 住 了 半年 。 | J'ai vécu six mois en Chine.
 你 的 房间 是 几 号 ？ | Quel est le numéro de ta chambre ? || 三 百 零 五 号 。 | La chambre 305. || 我 的 房间 是 十 二 号 。 | Ma chambre est la 12.
-你 喜欢 这里 的 天气 吗 ？ | Tu aimes le climat d'ici ? || 很 喜欢 。 | Beaucoup. || 太 热 了 。 | Il fait trop chaud.
+你 喜欢 这里 的 天气 吗 ？ | Tu aimes le temps qu'il fait ici ? || 很 喜欢 。 | Beaucoup. || 太 热 了 。 | Il fait trop chaud.
 你 能 说 慢 一点儿 吗 ？ | Peux-tu parler plus lentement ? || 好 。 | D'accord.
 你 听 明白 了 吗 ？ | Tu as bien compris ? || 听 明白 了 。 | J'ai compris. || 没 听 明白 ， 请 再 说 一 次 。 | Je n'ai pas compris, peux-tu répéter ?
 这 是 去 机场 的 车 吗 ？ | C'est le bus pour l'aéroport ? || 是 。 | Oui. || 不 是 ， 下 一 个 是 。 | Non, c'est le suivant.
-车 上 能 吃 东西 吗 ？ | On peut manger dans le bus ? || 不 能 。 | Non. || 能 。 | Oui.
+车 上 能 吃 东西 吗 ？ | On peut manger dans le véhicule ? || 不 能 。 | Non. || 能 。 | Oui.
 你 要 去 哪儿 ？ | Où veux-tu aller ? || 我 要 去 车站 。 | Je veux aller à la gare. || 去 北京 饭店 。 | À l'hôtel de Pékin.
 多少 钱 一 个 ？ | Combien pour un ? || 三 块 一 个 。 | Trois yuans pièce. || 五 块 。 | Cinq yuans.
 你们 有 中文 地图 吗 ？ | Avez-vous une carte en chinois ? || 有 ， 给 你 。 | Oui, tenez. || 没有 。 | Non.
 今天 商店 开 门 吗 ？ | Le magasin est ouvert aujourd'hui ? || 开 。 | Oui. || 今天 不 开 门 。 | Il est fermé aujourd'hui.
-你 想 去 哪儿 玩儿 ？ | Où as-tu envie d'aller te promener ? || 我 想 去 北京 。 | J'ai envie d'aller à Pékin. || 去 山 上 玩儿 。 | Aller à la montagne.
+你 想 去 哪儿 玩儿 ？ | Où as-tu envie d'aller t'amuser ? || 我 想 去 北京 。 | J'ai envie d'aller à Pékin. || 去 山 上 玩儿 。 | Aller à la montagne.
