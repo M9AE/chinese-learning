@@ -1,0 +1,40 @@
+name: Audit des dialogues (IA)
+
+# Lancement manuel : onglet Actions › « Audit des dialogues (IA) » › Run workflow.
+# Nécessite le secret ANTHROPIC_API_KEY (ou OPENAI_API_KEY) dans Settings › Secrets and variables › Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Modèle (vide = claude-sonnet-5-5, ou gpt-5.4-mini avec OpenAI)"
+        required: false
+        default: ""
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Vérification du vocabulaire HSK 1
+        run: |
+          node scripts/build-data.mjs
+          node scripts/build-dialogues.mjs --stats
+      - name: Relecture par l'IA
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AUDIT_MODEL: ${{ inputs.model }}
+        run: |
+          python3 scripts/audit-dialogues.py
+          cat audit-dialogues.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-dialogues
+          path: |
+            audit-dialogues.md
+            audit-dialogues.json
