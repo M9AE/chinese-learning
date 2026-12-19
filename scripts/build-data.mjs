@@ -74,6 +74,25 @@ for (const c of new Set(words.flatMap(w => [...w.hanzi]))) {
   const src = charOf(c);
   if (src) fs.copyFileSync(src, path.join(outDir, `${c}.json`)); else missing.push(c);
 }
+// Modèle de reconnaissance du tracé libre : lignes médianes de chaque trait, rééchantillonnées.
+const resampleN = (pts, n = 12) => {
+  const seg = []; let total = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); total += d; }
+  if (!total) return Array(n).fill(pts[0]);
+  const out = [pts[0]]; const step = total / (n - 1); let i = 0, acc = 0;
+  for (let k = 1; k < n - 1; k++) {
+    const target = k * step;
+    while (i < seg.length - 1 && acc + seg[i] < target) { acc += seg[i]; i++; }
+    const t = seg[i] ? (target - acc) / seg[i] : 0;
+    out.push([pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1])]);
+  }
+  out.push(pts[pts.length - 1]);
+  return out.map(([x, y]) => [Math.round(x), Math.round(y)]);
+};
+const hwChars = [...new Set(words.flatMap(w => [...w.hanzi]))].filter(c => charOf(c));
+const hw = { chars: hwChars.join(''), strokes: hwChars.map(c => JSON.parse(fs.readFileSync(charOf(c), 'utf8')).medians.map(m => resampleN(m))) };
+fs.writeFileSync(path.join(root, '../public/hw.json'), JSON.stringify(hw));
+
 const nLessons = Math.ceil(words.length / LESSON_SIZE);
 console.log(`${words.length} mots, ${Object.keys(strokeCount).length} caractères, ${nLessons} leçons, manquants : ${missing.join(' ') || 'aucun'}`);
 if (process.argv.includes('--show')) {

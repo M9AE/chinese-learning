@@ -23,6 +23,7 @@ export const SKILLS = {
   'fr2zw.cards': { label: 'Fiches', group: 'prod' },
   'fr2zw.qcm': { label: 'QCM', group: 'prod' },
   'fr2zw.write': { label: 'Écriture', group: 'prod' },
+  'fr2zw.py': { label: 'Pinyin (FR → 中)', group: 'prod' },
   'zw2fr.cards': { label: 'Fiches', group: 'comp' },
   'zw2fr.qcm': { label: 'QCM du sens', group: 'comp' },
   'zw2fr.type': { label: 'Saisie en français', group: 'comp' },

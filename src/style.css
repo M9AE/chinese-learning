@@ -319,3 +319,20 @@ code { font: 13px ui-monospace, monospace; background: var(--line); padding: 1px
 .test-status.ok { color: var(--green); }
 .test-status.ko { color: var(--red); }
 .idk-row { margin-top: 6px; }
+
+/* ---------- Tracé libre (réponses des dialogues) ---------- */
+.seg { display: flex; background: var(--line); border-radius: 12px; padding: 3px; margin-bottom: 10px; }
+.seg-b { flex: 1; padding: 8px 6px; border-radius: 10px; font-size: 13px; color: var(--muted); }
+.seg-b.on { background: var(--card); color: var(--ink); font-weight: 600; }
+.ans-row { display: flex; gap: 8px; }
+.ans-row .type-in { flex: 1; min-width: 0; }
+.ans-row .type-in[readonly] { font-family: var(--hz); font-size: 22px; }
+.bksp { width: 54px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-size: 20px; }
+.hw-area { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+.hw-cands { width: 100%; min-height: 52px; display: flex; gap: 6px; overflow-x: auto; align-items: center; padding: 4px 0 8px; }
+.hw-cand { font-family: var(--hz); font-size: 26px; min-width: 46px; height: 46px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); flex-shrink: 0; }
+.hw-cand:first-child { border-color: var(--green); background: var(--green-soft); }
+.hw-hint { color: var(--muted); font-size: 13px; padding: 0 4px; }
+.hw-wrap { background: var(--card); border: 2px solid var(--grid-strong); border-radius: 12px; overflow: hidden; touch-action: none; }
+.hw-canvas { display: block; touch-action: none; }
+.hw-tools { display: flex; gap: 8px; width: 100%; margin-top: 8px; }

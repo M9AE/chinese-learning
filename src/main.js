@@ -8,6 +8,7 @@ import {
 } from './store.js';
 import { quizChar, animateChar, staticChar, loadChar } from './writer.js';
 import { speak } from './tts.js';
+import { mountHwPad } from './hwpad.js';
 import { frClean, matchFr, toneOf, toneless, withTone, compareSpeech, matchPinyin, numberedToMarks, hasHan } from './lang.js';
 import { PROVIDERS, aiConfigured, gradeWithAI, gradeOffline, testAI } from './ai.js';
 import { listen, stopListening, sttMessage } from './stt.js';
@@ -47,6 +48,8 @@ function say(text) {
   });
 }
 const sayBtn = (w, cls = '') => sayText(w.hanzi, cls);
+// « voir (看到) » donnerait la réponse : on remplace les caractères entre parenthèses par le pinyin du mot.
+const frAsk = w => w.fr.replace(/\(([^)]*[\u4e00-\u9fff][^)]*)\)/g, () => `(${w.pinyin})`);
 const sayText = (text, cls = '') => `<button class="say ${cls}" data-say="${esc(text)}" aria-label="Écouter">🔊</button>`;
 app.addEventListener('click', e => { const b = e.target.closest('.say'); if (b) { e.stopPropagation(); say(b.dataset.say); } });
 const autoSay = w => { if (getSettings().sound) say(w.hanzi); };
@@ -205,7 +208,7 @@ function lesson(n) {
   </section>
   <section class="card practice">
     <h2>S'exercer sur cette leçon</h2>
-    <div class="chips">${[['cards', 'Fiches FR→中'], ['qcm', 'QCM'], ['write', 'Écriture'], ['ccards', 'Fiches 中→FR'], ['cqcm', 'Sens'], ['tones', 'Tons'], ['cpy', 'Pinyin'], ['oqcm', 'Écoute'], ['say', 'Dire']]
+    <div class="chips">${[['cards', 'Fiches FR→中'], ['qcm', 'QCM'], ['fpy', 'Pinyin FR→'], ['write', 'Écriture'], ['ccards', 'Fiches 中→FR'], ['cqcm', 'Sens'], ['tones', 'Tons'], ['cpy', 'Pinyin'], ['oqcm', 'Écoute'], ['say', 'Dire']]
       .map(([m, l]) => `<a class="chip" href="#/play/${m}?lesson=${n}">${l}</a>`).join('')}</div>
   </section>
   <ul class="words">${ws.map(wordRow).join('')}</ul>
@@ -326,6 +329,8 @@ function tradEcrit() {
   <p class="lead">Français → chinois écrit. Choisis ton niveau d'exigence.</p>
   <a class="bubble wide" href="#/play/qcm"><span class="ico">选</span>
     <span><span class="t">QCM</span><span class="d">Reconnaître le bon mot parmi 4 propositions.</span></span></a>
+  <a class="bubble wide" href="#/play/fpy"><span class="ico">拼</span>
+    <span><span class="t">Pinyin</span><span class="d">Écrire le mot en pinyin, tons compris (ni3 hao3).</span></span></a>
   <a class="bubble wide accent" href="#/play/write"><span class="ico">笔</span>
     <span><span class="t">Écriture libre</span><span class="d">Trace chaque caractère au doigt. Ordre et sens des traits vérifiés.</span></span></a>
   <section class="card settings">
@@ -334,7 +339,8 @@ function tradEcrit() {
     <div class="set"><span>Pinyin en indice</span>${chips('pinyin', [[false, 'Non'], [true, 'Oui']], st.pinyin)}</div>
     <div class="set"><span>Mots par séance</span>${chips('size', [[10, '10'], [20, '20'], [40, '40']], st.size)}</div>
     ${selectionBlock(st)}
-  </section>`;
+  </section>
+  ${PINYIN_TIP}`;
   bindSettings();
 }
 
@@ -406,10 +412,10 @@ function tradOral() {
   const st = getSettings();
   app.innerHTML = `${header('Chinois oral', '#/trad')}
   <p class="lead">Français → chinois oral. Touche le micro et dis le mot en chinois.</p>
-  <a class="bubble wide accent" href="#/play/say"><span class="ico">说</span>
-    <span><span class="t">Dire le mot</span><span class="d">Un mot français s'affiche : prononce-le en chinois.</span></span></a>
   <a class="bubble wide" href="#/play/repeat"><span class="ico">跟</span>
     <span><span class="t">Répéter après l'écoute</span><span class="d">Écoute le mot, lis-le, répète-le : idéal pour débuter.</span></span></a>
+  <a class="bubble wide accent" href="#/play/say"><span class="ico">说</span>
+    <span><span class="t">Dire le mot</span><span class="d">Un mot français s'affiche : prononce-le en chinois.</span></span></a>
   <section class="card settings">
     <h2>Options</h2>
     <div class="set"><span>Vitesse de la voix</span>${chips('rate', RATE_CHIPS, st.rate)}</div>
@@ -463,6 +469,7 @@ const MODES = {
   cards: { skill: 'fr2zw.cards', back: '#/trad' },
   qcm: { skill: 'fr2zw.qcm', back: '#/trad/ecrit' },
   write: { skill: 'fr2zw.write', back: '#/trad/ecrit' },
+  fpy: { skill: 'fr2zw.py', back: '#/trad/ecrit' },
   ccards: { skill: 'zw2fr.cards', back: '#/comp' },
   cqcm: { skill: 'zw2fr.qcm', back: '#/comp/ecrit' },
   ctype: { skill: 'zw2fr.type', back: '#/comp/ecrit' },
@@ -518,7 +525,7 @@ function qcmUI(stage, w, options, done, instr = 'Quel est le mot chinois ?') {
   const opts = shuffle([w, ...options]);
   stage.innerHTML = `
     <p class="instr">${instr}</p>
-    <div class="prompt-card"><div class="fr-prompt">${esc(w.fr)}</div></div>
+    <div class="prompt-card"><div class="fr-prompt">${esc(frAsk(w))}</div></div>
     <div class="options">${opts.map(o => `<button class="opt" data-id="${o.id}"><span class="hz">${o.hanzi}</span><span class="py">${esc(o.pinyin)}</span><span class="fr">${esc(o.fr)}</span></button>`).join('')}</div>
     <div class="actions hidden"><button class="btn next">Suivant</button></div>`;
   let timer;
@@ -543,7 +550,7 @@ function traceUI(stage, w, cfg, done) {
   let ci = 0, quiz = null, totalMistakes = 0, totalStrokes = 0, orderErr = 0, dirErr = 0, helps = 0, gaveUp = false, finished = false;
   stage.innerHTML = `
     ${cfg.title ? `<p class="instr step-title">${cfg.title}</p>` : ''}
-    <div class="prompt-card compact"><div class="fr-prompt">${esc(w.fr)}</div>
+    <div class="prompt-card compact"><div class="fr-prompt">${esc(frAsk(w))}</div>
       <div class="hint">${charsLabel(chars.length)}${cfg.showPinyin ? ` · <b>${esc(w.pinyin)}</b> ${sayBtn(w, 'small')}` : ''}${cfg.showHanzi ? ` · <span class="hz-inline">${w.hanzi}</span>` : ''}</div></div>
     <div class="slots">${chars.map((_, i) => `<div class="slot" data-i="${i}"></div>`).join('')}</div>
     <div class="pad" style="width:${size}px;height:${size}px"></div>
@@ -612,7 +619,7 @@ const RENDER = {
     stage.innerHTML = `
       <p class="instr">Imagine le mot en chinois, puis retourne la carte.</p>
       <div class="flip" role="button" tabindex="0" aria-label="Retourner la carte"><div class="card3d">
-        <div class="face f-front"><div class="fr-prompt">${esc(w.fr)}</div><div class="hint">${charsLabel(nChars(w))} · touche pour retourner</div></div>
+        <div class="face f-front"><div class="fr-prompt">${esc(frAsk(w))}</div><div class="hint">${charsLabel(nChars(w))} · touche pour retourner</div></div>
         <div class="face f-back"><div class="hz-big">${w.hanzi}</div><div class="py">${esc(w.pinyin)} ${sayBtn(w, 'small')}</div><div class="fr small">${esc(w.fr)}</div></div>
       </div></div>
       <div class="actions verdict hidden"><button class="btn ko">J'avais faux</button><button class="btn ok">J'avais juste</button></div>`;
@@ -751,38 +758,8 @@ const RENDER = {
     });
   },
 
-  cpy(stage, w, done) {
-    const chars = w.syl.map((_, i) => [...w.hanzi][i] || '');
-    stage.innerHTML = `
-      <p class="instr">Tape le pinyin, tons compris.</p>
-      <div class="prompt-card"><div class="hz-big">${w.hanzi}</div><div class="hint">${esc(frClean(w.fr))}</div></div>
-      <form class="type-form" autocomplete="off">
-        <input class="type-in" type="text" placeholder="ex. ni3 hao3" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <div class="py-preview"></div>
-        <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
-      </form>
-      <div class="hint small">Ton = chiffre après la syllabe (bu4 → bù) · ü = v</div>
-      <div class="result hidden"></div>`;
-    const input = $('.type-in', stage), prev = $('.py-preview', stage);
-    input.addEventListener('input', () => { prev.textContent = numberedToMarks(input.value); });
-    setTimeout(() => input.focus(), 50);
-    function finish(given) {
-      const m = given ? matchPinyin(given, w.syl, chars) : { letters: false, tones: [], ok: false };
-      const ok = m.letters && m.ok;
-      $('.type-form', stage).classList.add('hidden');
-      const res = $('.result', stage);
-      const syls = w.syl.map((sy, i) => `<span class="syl ${m.letters ? (m.tones[i] ? 'good' : 'bad') : ''}">${esc(sy)}</span>`).join(' ');
-      res.innerHTML = `<div class="verdict-line ${ok ? 'ok' : 'ko'}">${ok ? '✓ Exact !' : m.letters ? '≈ Bonnes syllabes, tons à revoir' : given === null ? 'Réponse' : '✗ Ce n\'est pas ça'}</div>
-        ${given ? `<div class="muted">Ta réponse : « ${esc(numberedToMarks(given))} »</div>` : ''}
-        <div class="answer"><span class="py big">${syls}</span>${sayBtn(w, 'small')}</div>
-        <div class="actions"><button class="btn next">Suivant</button></div>`;
-      res.classList.remove('hidden');
-      autoSay(w);
-      $('.next', res).addEventListener('click', () => done(ok));
-    }
-    $('.type-form', stage).addEventListener('submit', e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.blur(); finish(v); } });
-    $('.idk', stage).addEventListener('click', () => finish(null));
-  },
+  cpy(stage, w, done) { return pinyinTypeUI(stage, w, done, false); },
+  fpy(stage, w, done) { return pinyinTypeUI(stage, w, done, true); },
 
   // ----- Compréhension orale : chinois oral -> français -----
   ocards(stage, w, done) {
@@ -835,6 +812,55 @@ const RENDER = {
   repeat(stage, w, done) { return speakUI(stage, w, 'repeat', done); },
 };
 
+// Saisie libre du pinyin (tons par chiffres « ni3 hao3 » ou par accents).
+// fromFr = false : on voit le caractère ; true : on voit le français (tous les synonymes sont acceptés).
+function pinyinTypeUI(stage, w, done, fromFr) {
+  // sens d'un mot : « voir ; apercevoir » -> {voir, apercevoir} ; un synonyme partage le sens demandé
+  const senses = x => frClean(x.fr).toLowerCase().split(';').map(t => t.trim()).filter(Boolean);
+  const asked = frClean(w.fr).toLowerCase().trim(), main = senses(w);
+  const accepted = fromFr ? [w, ...WORDS.filter(x => x !== w && !/suffixe/.test(x.fr) && (frClean(x.fr).toLowerCase().trim() === asked || (main.length === 1 && senses(x).includes(main[0]))))] : [w];
+  const charsOf = x => x.syl.map((_, i) => [...x.hanzi][i] || '');
+  stage.innerHTML = `
+    <p class="instr">${fromFr ? 'Écris ce mot en pinyin, tons compris.' : 'Tape le pinyin, tons compris.'}</p>
+    <div class="prompt-card">${fromFr
+      ? `<div class="fr-prompt">${esc(frClean(w.fr))}</div><div class="hint">${charsLabel(nChars(w))}${accepted.length > 1 ? ' · plusieurs réponses possibles' : ''}</div>`
+      : `<div class="hz-big">${w.hanzi}</div><div class="hint">${esc(frClean(w.fr))}</div>`}</div>
+    <form class="type-form" autocomplete="off">
+      <input class="type-in" type="text" placeholder="ex. ni3 hao3" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <div class="py-preview"></div>
+      <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
+    </form>
+    <div class="hint small py-tip">Ton = chiffre après la syllabe (bu4 → bù) · ton neutre : 5 ou rien · ü = v</div>
+    <div class="result hidden"></div>`;
+  const input = $('.type-in', stage), prev = $('.py-preview', stage);
+  input.addEventListener('input', () => { prev.textContent = numberedToMarks(input.value); });
+  setTimeout(() => input.focus(), 50);
+  function finish(given) {
+    // meilleur appariement parmi les réponses acceptées : tout juste > bonnes syllabes > rien
+    let best = { x: w, m: { letters: false, tones: [], ok: false } };
+    if (given) for (const x of accepted) {
+      const m = matchPinyin(given, x.syl, charsOf(x));
+      if (m.letters && m.ok) { best = { x, m }; break; }
+      if (m.letters && !best.m.letters) best = { x, m };
+    }
+    const { x, m } = best, ok = m.letters && m.ok;
+    $('.type-form', stage).classList.add('hidden');
+    $('.py-tip', stage).classList.add('hidden');
+    const res = $('.result', stage);
+    const syls = x.syl.map((sy, i) => `<span class="syl ${m.letters ? (m.tones[i] ? 'good' : 'bad') : ''}">${esc(sy)}</span>`).join(' ');
+    res.innerHTML = `<div class="verdict-line ${ok ? 'ok' : 'ko'}">${ok ? '✓ Exact !' : m.letters ? '≈ Bonnes syllabes, tons à revoir' : given === null ? 'Réponse' : '✗ Ce n\'est pas ça'}</div>
+      ${given ? `<div class="muted">Ta réponse : « ${esc(numberedToMarks(given))} »</div>` : ''}
+      <div class="answer">${fromFr ? `<span class="hz">${x.hanzi}</span>` : ''}<span class="py big">${syls}</span>${sayBtn(x, 'small')}</div>
+      ${fromFr && accepted.length > 1 ? `<div class="muted small">Aussi accepté : ${accepted.filter(a => a !== x).map(a => `${a.hanzi} ${esc(a.pinyin)}`).join(' · ')}</div>` : ''}
+      <div class="actions"><button class="btn next">Suivant</button></div>`;
+    res.classList.remove('hidden');
+    autoSay(x);
+    $('.next', res).addEventListener('click', () => done(ok));
+  }
+  $('.type-form', stage).addEventListener('submit', e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.blur(); finish(v); } });
+  $('.idk', stage).addEventListener('click', () => finish(null));
+}
+
 function playBtn(w) {
   return `<button class="play-big say" data-say="${esc(w.hanzi)}" aria-label="Écouter"><span>🔊</span><small>Réécouter</small></button>`;
 }
@@ -861,7 +887,7 @@ function speakUI(stage, w, mode, done) {
   let listening = false, closed = false, tries = 0;
   stage.innerHTML = mode === 'say' ? `
       <p class="instr">Dis ce mot en chinois.</p>
-      <div class="prompt-card"><div class="fr-prompt">${esc(w.fr)}</div><div class="hint">${charsLabel(nChars(w))}${st.pinyin ? ` · <b>${esc(w.pinyin)}</b>` : ''}</div></div>`
+      <div class="prompt-card"><div class="fr-prompt">${esc(frAsk(w))}</div><div class="hint">${charsLabel(nChars(w))}${st.pinyin ? ` · <b>${esc(w.pinyin)}</b>` : ''}</div></div>`
     : `
       <p class="instr">Écoute, puis répète.</p>
       <div class="prompt-card"><div class="hz-big">${w.hanzi}</div><div class="py center big">${esc(w.pinyin)} ${sayBtn(w)}</div><div class="hint">${esc(frClean(w.fr))}</div></div>`;
@@ -1138,10 +1164,13 @@ function qaUI(stage, d, B, done) {
     : `<div class="prompt-card qa-q listen"><button class="play-big say" data-say="${esc(d.q.zh)}" aria-label="Écouter"><span>🔊</span><small>Réécouter</small></button>
         <div class="qa-zh q-zh hidden">${d.q.zh}</div><div class="py q-py hidden">${esc(d.q.py)}</div><div class="fr-q hidden">${esc(d.q.fr)}</div>
         <div class="helps"><button class="help h-txt">Voir le texte</button><button class="help h-fr">Traduction</button></div></div>`;
+  const inMode = st.qaInput === 'hw' ? 'hw' : 'kb';
   const aBlock = B.a === 'write'
     ? `<form class="type-form" autocomplete="off">
-        <input class="type-in" type="text" placeholder="Réponds en 汉字 ou en pinyin (zai4 nar4)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <div class="seg"><button type="button" class="seg-b ${inMode === 'kb' ? 'on' : ''}" data-m="kb">⌨️ Clavier</button><button type="button" class="seg-b ${inMode === 'hw' ? 'on' : ''}" data-m="hw">✍️ Tracer les caractères</button></div>
+        <div class="ans-row"><input class="type-in" type="text" placeholder="Réponds en 汉字 ou en pinyin (zai4 nar4)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="bksp hidden" aria-label="Effacer le dernier caractère">⌫</button></div>
         <div class="py-preview"></div>
+        <div class="hw-area hidden"></div>
         <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
       </form>`
     : `<button class="mic" aria-label="Parler"><span class="mic-ico">🎤</span></button>
@@ -1208,13 +1237,37 @@ function qaUI(stage, d, B, done) {
       res.classList.add('hidden');
       $('.type-form', stage)?.classList.remove('hidden');
       $('.mic', stage)?.classList.remove('hidden');
-      const inp = $('.type-in', stage); if (inp) { inp.value = ''; $('.py-preview', stage).textContent = ''; inp.focus(); }
+      const inp = $('.type-in', stage); if (inp) { inp.value = ''; $('.py-preview', stage).textContent = ''; pad ? pad.clear() : inp.focus(); }
     });
   }
 
+  let pad = null;
   if (B.a === 'write') {
     const input = $('.type-in', stage), prev = $('.py-preview', stage);
-    input.addEventListener('input', () => { prev.textContent = hasHan(input.value) ? '' : numberedToMarks(input.value); });
+    const refreshPrev = () => { prev.textContent = hasHan(input.value) ? '' : numberedToMarks(input.value); };
+    input.addEventListener('input', refreshPrev);
+    // ---- saisie par tracé : chaque caractère tracé puis choisi dans la barre de propositions ----
+    const learnedChars = new Set(WORDS.filter(w => isLearned(w.id)).flatMap(w => [...w.hanzi]));
+    const setMode = m => {
+      setSetting('qaInput', m);
+      $$('.seg-b', stage).forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      const hw = m === 'hw', area = $('.hw-area', stage);
+      area.classList.toggle('hidden', !hw);
+      $('.bksp', stage).classList.toggle('hidden', !hw);
+      input.readOnly = hw;
+      input.placeholder = hw ? 'Trace ci-dessous…' : 'Réponds en 汉字 ou en pinyin (zai4 nar4)';
+      if (hw && !pad) {
+        pad = mountHwPad(area, {
+          size: Math.max(220, Math.min(window.innerWidth - 60, 300)),
+          prefer: learnedChars,
+          onPick: c => { input.value += c; refreshPrev(); },
+        });
+      }
+      if (!hw) setTimeout(() => input.focus(), 50);
+    };
+    $$('.seg-b', stage).forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+    $('.bksp', stage).addEventListener('click', () => { input.value = [...input.value].slice(0, -1).join(''); refreshPrev(); });
+    if (inMode === 'hw') setMode('hw');
     $('.type-form', stage).addEventListener('submit', e => {
       e.preventDefault(); const v = input.value.trim(); if (!v) return;
       input.blur(); tries++; $('.type-form', stage).classList.add('hidden');
@@ -1245,7 +1298,7 @@ function qaUI(stage, d, B, done) {
     say(d.a[0].zh);
     $('.next', res).addEventListener('click', () => done(false));
   }
-  return () => { closed = true; if (listening) stopListening(); };
+  return () => { closed = true; pad?.destroy(); if (listening) stopListening(); };
 }
 
 // ---------- Réglages ----------
