@@ -135,7 +135,7 @@
 还是	háishi	ou (dans une question) ; toujours	160
 还有	háiyǒu	et aussi ; en plus	153
 孩子	háizi	enfant	207
-汉语	Hànyǔ	langue chinoise (汉语)	13422
+汉语	Hànyǔ	langue chinoise (« langue des Han »)	13422
 汉字	hànzì	caractère chinois	19725
 好	hǎo	bon ; bien	20
 好吃	hǎochī	délicieux (à manger)	2484
@@ -193,8 +193,8 @@
 开玩笑	kāi wánxiào	plaisanter	3878
 看	kàn	regarder ; lire	52
 看病	kànbìng	aller chez le médecin	7705
-看到	kàndào	voir (看到)	169
-看见	kànjiàn	voir ; apercevoir (看见)	870
+看到	kàndào	voir (« regarder + atteindre »)	169
+看见	kànjiàn	voir ; apercevoir (« regarder + percevoir »)	870
 考	kǎo	passer un examen	2030
 考试	kǎoshì	examen ; passer un examen	1718
 渴	kě	avoir soif	9442
@@ -252,13 +252,13 @@
 明天	míngtiān	demain	469
 拿	ná	prendre (en main)	287
 哪	nǎ	quel ; lequel	547
-哪儿	nǎr	où (哪儿, oral du Nord)	2534
-哪里	nǎlǐ	où (哪里)	750
+哪儿	nǎr	où (forme orale, finale en -r)	2534
+哪里	nǎlǐ	où (forme standard)	750
 哪些	nǎxiē	lesquels	3741
 那	nà	cela ; ce … -là	48
 那边	nàbian	de ce côté-là ; là-bas	2415
-那儿	nàr	là-bas (那儿)	3421
-那里	nàlǐ	là-bas (那里)	770
+那儿	nàr	là-bas (forme orale, finale en -r)	3421
+那里	nàlǐ	là-bas (forme standard)	770
 那些	nàxiē	ceux-là	326
 奶	nǎi	lait	2758
 奶奶	nǎinai	grand-mère (paternelle)	2809
@@ -333,7 +333,7 @@
 生气	shēngqì	se fâcher	2113
 生日	shēngrì	anniversaire	1506
 十	shí	dix	865
-时候	shíhou	moment ; quand (…的时候)	107
+时候	shíhou	moment ; quand (au moment où…)	107
 时间	shíjiān	temps ; durée	127
 事	shì	affaire ; chose à faire	113
 试	shì	essayer	938
@@ -363,8 +363,8 @@
 天	tiān	ciel ; jour	83
 天气	tiānqì	temps (météo)	1675
 听	tīng	écouter	190
-听到	tīngdào	entendre (听到)	877
-听见	tīngjiàn	entendre (听见)	3114
+听到	tīngdào	entendre (« écouter + atteindre »)	877
+听见	tīngjiàn	entendre (« écouter + percevoir »)	3114
 听写	tīngxiě	dictée	44026
 同学	tóngxué	camarade de classe	1828
 图书馆	túshūguǎn	bibliothèque	3836
@@ -403,7 +403,7 @@
 现在	xiànzài	maintenant	77
 想	xiǎng	penser ; avoir envie de	44
 小	xiǎo	petit	100
-小孩儿	xiǎoháir	petit enfant (小孩儿)	25607
+小孩儿	xiǎoháir	petit enfant (forme orale, finale en -r)	25607
 小姐	xiǎojiě	mademoiselle	1575
 小朋友	xiǎopéngyǒu	enfant (petit, terme affectueux)	4536
 小时	xiǎoshí	heure (durée)	389
@@ -415,8 +415,8 @@
 新	xīn	nouveau	150
 新年	xīnnián	nouvel an	3160
 星期	xīngqī	semaine	1956
-星期日	xīngqīrì	dimanche (星期日)	12997
-星期天	xīngqītiān	dimanche (星期天)	7577
+星期日	xīngqīrì	dimanche (« jour du soleil », plutôt écrit)	12997
+星期天	xīngqītiān	dimanche (« jour du ciel », plutôt oral)	7577
 行	xíng	d'accord ; ça marche	272
 休息	xiūxi	se reposer	1225
 学	xué	apprendre	524
@@ -445,10 +445,10 @@
 有	yǒu	avoir ; il y a	9
 有的	yǒude	certains	1300
 有名	yǒumíng	célèbre	6219
-有时	yǒushí	parfois (有时)	1568
-有时候	yǒushíhou	parfois (有时候)	1725
-有些	yǒuxiē	certains ; un peu (有些)	394
-有一些	yǒu yìxiē	quelques-uns ; un peu (有一些)	1000000
+有时	yǒushí	parfois (forme courte)	1568
+有时候	yǒushíhou	parfois (forme longue)	1725
+有些	yǒuxiē	certains ; un peu (forme courte)	394
+有一些	yǒu yìxiē	quelques-uns ; un peu (avec « un »)	1000000
 有用	yǒuyòng	utile	4834
 右	yòu	droite	1481
 右边	yòubian	à droite ; côté droit	2906
@@ -469,8 +469,8 @@
 找到	zhǎodào	trouver	188
 这	zhè	ceci ; ce … -ci	11
 这边	zhèbian	de ce côté-ci ; ici	2774
-这儿	zhèr	ici (这儿)	2522
-这里	zhèlǐ	ici (这里)	209
+这儿	zhèr	ici (forme orale, finale en -r)	2522
+这里	zhèlǐ	ici (forme standard)	209
 这些	zhèxiē	ceux-ci	132
 着	zhe	particule de durée (-ant)	38
 真	zhēn	vraiment	76
@@ -482,7 +482,7 @@
 中	zhōng	milieu ; centre	71
 中国	Zhōngguó	Chine	729
 中间	zhōngjiān	au milieu ; entre	1889
-中文	Zhōngwén	langue chinoise (中文)	6459
+中文	Zhōngwén	langue chinoise (« écriture de Chine »)	6459
 中午	zhōngwǔ	midi	2600
 中学	zhōngxué	collège-lycée (école secondaire)	4042
 中学生	zhōngxuéshēng	collégien ; lycéen	12707
@@ -492,7 +492,7 @@
 准备	zhǔnbèi	préparer	333
 桌子	zhuōzi	table ; bureau	3639
 字	zì	caractère ; mot écrit	913
-子	zǐ	enfant ; fils (suffixe -子)	627
+子	zǐ	enfant ; fils (suffixe de nom)	627
 走	zǒu	marcher ; partir	109
 走路	zǒulù	marcher ; aller à pied	4517
 最	zuì	le plus	89

@@ -5,12 +5,13 @@ import {
   distractors, getSettings, setSetting, resetProgress, exportProgress, importProgress,
   BY_RANK, LESSON_COUNT, lessonWords, isLearned, markLearned, learnedCount, lessonState, currentLesson,
   dueReview, nextDue, DIALOGUES, QA_SKILLS, QA_UNLOCK_LESSON, qaUnlocked, availableDialogues, buildDialogueSession,
+  buildSentenceSession, availableSentences,
 } from './store.js';
 import { quizChar, animateChar, staticChar, loadChar } from './writer.js';
 import { speak } from './tts.js';
 import { mountHwPad } from './hwpad.js';
 import { frClean, matchFr, toneOf, toneless, withTone, compareSpeech, matchPinyin, numberedToMarks, hasHan } from './lang.js';
-import { PROVIDERS, aiConfigured, gradeWithAI, gradeOffline, testAI } from './ai.js';
+import { PROVIDERS, aiConfigured, gradeWithAI, gradeTranslationWithAI, gradeOffline, testAI } from './ai.js';
 import { listen, stopListening, sttMessage } from './stt.js';
 
 const app = document.getElementById('app');
@@ -48,8 +49,8 @@ function say(text) {
   });
 }
 const sayBtn = (w, cls = '') => sayText(w.hanzi, cls);
-// « voir (看到) » donnerait la réponse : on remplace les caractères entre parenthèses par le pinyin du mot.
-const frAsk = w => w.fr.replace(/\(([^)]*[\u4e00-\u9fff][^)]*)\)/g, () => `(${w.pinyin})`);
+// Français affiché dans les exercices FR -> chinois (les précisions sont en français, sans pinyin ni caractère).
+const frAsk = w => w.fr;
 const sayText = (text, cls = '') => `<button class="say ${cls}" data-say="${esc(text)}" aria-label="Écouter">🔊</button>`;
 app.addEventListener('click', e => { const b = e.target.closest('.say'); if (b) { e.stopPropagation(); say(b.dataset.say); } });
 const autoSay = w => { if (getSettings().sound) say(w.hanzi); };
@@ -331,6 +332,8 @@ function tradEcrit() {
     <span><span class="t">QCM</span><span class="d">Reconnaître le bon mot parmi 4 propositions.</span></span></a>
   <a class="bubble wide" href="#/play/fpy"><span class="ico">拼</span>
     <span><span class="t">Pinyin</span><span class="d">Écrire le mot en pinyin, tons compris (ni3 hao3).</span></span></a>
+  <a class="bubble wide" href="#/tr/w"><span class="ico">句</span>
+    <span><span class="t">Phrases à traduire</span><span class="d">Une phrase française à écrire en chinois : pinyin, 汉字 ou tracé. ${sentenceCount()}</span></span></a>
   <a class="bubble wide accent" href="#/play/write"><span class="ico">笔</span>
     <span><span class="t">Écriture libre</span><span class="d">Trace chaque caractère au doigt. Ordre et sens des traits vérifiés.</span></span></a>
   <section class="card settings">
@@ -416,6 +419,8 @@ function tradOral() {
     <span><span class="t">Répéter après l'écoute</span><span class="d">Écoute le mot, lis-le, répète-le : idéal pour débuter.</span></span></a>
   <a class="bubble wide accent" href="#/play/say"><span class="ico">说</span>
     <span><span class="t">Dire le mot</span><span class="d">Un mot français s'affiche : prononce-le en chinois.</span></span></a>
+  <a class="bubble wide" href="#/tr/o"><span class="ico">句</span>
+    <span><span class="t">Phrases à dire</span><span class="d">Une phrase française à dire en chinois au micro. ${sentenceCount()}</span></span></a>
   <section class="card settings">
     <h2>Options</h2>
     <div class="set"><span>Vitesse de la voix</span>${chips('rate', RATE_CHIPS, st.rate)}</div>
@@ -428,6 +433,11 @@ function tradOral() {
     <p><b>Avant de partir en Chine :</b> les services Google n'y fonctionnent pas sans VPN. Télécharge la reconnaissance vocale <b>hors ligne</b> en chinois : appli Google › Paramètres › Voix › Reconnaissance vocale hors connexion › 中文 (普通话).</p>
   </section>`;
   bindSettings();
+}
+
+function sentenceCount() {
+  const n = availableSentences().length;
+  return n ? `${n} phrase${n > 1 ? 's' : ''} disponible${n > 1 ? 's' : ''}.` : 'Débloquées au fil des leçons.';
 }
 
 // ---------- Moteur d'étapes (séances, leçons, entraînement au tracé) ----------
@@ -693,10 +703,11 @@ const RENDER = {
   ctype(stage, w, done) {
     const st = getSettings();
     stage.innerHTML = `
-      <p class="instr">Écris le sens en français.</p>
+      <p class="instr">Que veut dire ce mot ? Réponds <b>en français</b>.</p>
       <div class="prompt-card"><div class="hz-big">${w.hanzi}</div>${st.cpinyin ? `<div class="py center">${esc(w.pinyin)}</div>` : ''}</div>
       <form class="type-form" autocomplete="off">
-        <input class="type-in" type="text" placeholder="Ta réponse" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <input class="type-in" type="text" placeholder="Le sens en français (ex. aller)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <div class="type-note hidden"></div>
         <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
       </form>
       <div class="result hidden"></div>`;
@@ -716,7 +727,20 @@ const RENDER = {
       $('.next', res).addEventListener('click', () => done(ok));
       $('.accept', res)?.addEventListener('click', () => done(true));
     }
-    $('.type-form', stage).addEventListener('submit', e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.blur(); finish(v); } });
+    $('.type-form', stage).addEventListener('submit', e => {
+      e.preventDefault(); const v = input.value.trim(); if (!v) return;
+      // Le pinyin (ou les caractères) au lieu du sens : on le signale sans compter d'erreur.
+      const chars = w.syl.map((_, i) => [...w.hanzi][i] || '');
+      const pm = !hasHan(v) && matchPinyin(v, w.syl, chars);
+      if (hasHan(v) || (pm && pm.letters && !matchFr(v, frClean(w.fr)))) {
+        const note = $('.type-note', stage);
+        note.innerHTML = hasHan(v) ? 'Ici, on attend le <b>sens en français</b>, pas les caractères.'
+          : `${pm.ok ? '✓ Bon pinyin' : 'C\'est du pinyin'} (${esc(numberedToMarks(v))}) ! Mais ici, écris le <b>sens en français</b>.`;
+        note.classList.remove('hidden'); input.value = ''; input.focus();
+        return;
+      }
+      input.blur(); finish(v);
+    });
     $('.idk', stage).addEventListener('click', () => finish(null));
   },
 
@@ -1155,8 +1179,6 @@ function qaCardUI(stage, d, B, done) {
 
 // Question écrite ou orale -> réponse tapée ou dite, corrigée par l'IA (ou hors ligne)
 function qaUI(stage, d, B, done) {
-  const st = getSettings(), ai = st.ai || {};
-  let closed = false, listening = false, tries = 0;
   const qBlock = B.q === 'read'
     ? `<div class="prompt-card qa-q"><div class="qa-zh">${d.q.zh}</div>
         <div class="py q-py hidden">${esc(d.q.py)} ${sayText(d.q.zh, 'small')}</div><div class="fr-q hidden">${esc(d.q.fr)}</div>
@@ -1164,27 +1186,62 @@ function qaUI(stage, d, B, done) {
     : `<div class="prompt-card qa-q listen"><button class="play-big say" data-say="${esc(d.q.zh)}" aria-label="Écouter"><span>🔊</span><small>Réécouter</small></button>
         <div class="qa-zh q-zh hidden">${d.q.zh}</div><div class="py q-py hidden">${esc(d.q.py)}</div><div class="fr-q hidden">${esc(d.q.fr)}</div>
         <div class="helps"><button class="help h-txt">Voir le texte</button><button class="help h-fr">Traduction</button></div></div>`;
+  return respondUI(stage, {
+    instr: B.q === 'read' ? 'Lis la question et réponds en chinois.' : 'Écoute la question et réponds en chinois.',
+    promptHtml: qBlock,
+    kind: B.a === 'write' ? 'write' : 'speak',
+    refs: d.a,
+    refsTitle: 'Exemples de réponses',
+    revealTitle: 'Réponses possibles',
+    micStatus: 'Touche le micro et réponds en chinois',
+    sayOnStart: B.q === 'listen' ? d.q.zh : null,
+    aiGrade: (ai, answer, mode) => gradeWithAI(ai, d, answer, mode),
+    offlineGrade: (answer, mode) => gradeOffline(d, answer, mode),
+    unknownText: 'Ta réponse diffère des exemples : compare-la et note-toi.',
+    revealPrompt(st) { ['.q-zh', '.q-py', '.fr-q'].forEach(c => $(c, st)?.classList.remove('hidden')); },
+    mountPrompt(st) {
+      const show = sel => $(sel, st)?.classList.remove('hidden');
+      $('.h-py', st)?.addEventListener('click', () => show('.q-py'));
+      $('.h-txt', st)?.addEventListener('click', () => { show('.q-zh'); show('.q-py'); });
+      $('.h-fr', st)?.addEventListener('click', () => show('.fr-q'));
+    },
+  }, done);
+}
+
+function refsBlock(refs, highlight) {
+  return `<div class="qa-answers">${refs.map(a => `<div class="qa-a ${a === highlight ? 'hit' : ''}">
+    <div class="qa-zh sm">${a.zh} ${sayText(a.zh, 'small')}</div><div class="py">${esc(a.py)}</div><div class="fr">${esc(a.fr)}</div></div>`).join('')}</div>`;
+}
+
+const PUNCT = ['，', '。', '？', '！'];
+/**
+ * Réponse libre en chinois (dialogues et traduction de phrases).
+ * kind 'write' : clavier (汉字 ou pinyin à chiffres) ou tracé des caractères ; 'speak' : micro.
+ * Correction par l'IA si une clé est configurée, sinon comparaison aux références.
+ */
+function respondUI(stage, cfg, done) {
+  const st = getSettings(), ai = st.ai || {};
+  let closed = false, listening = false, tries = 0, pad = null;
   const inMode = st.qaInput === 'hw' ? 'hw' : 'kb';
-  const aBlock = B.a === 'write'
+  const KB_PH = 'Réponds en 汉字 ou en pinyin (zai4 nar4)';
+  const aBlock = cfg.kind === 'write'
     ? `<form class="type-form" autocomplete="off">
         <div class="seg"><button type="button" class="seg-b ${inMode === 'kb' ? 'on' : ''}" data-m="kb">⌨️ Clavier</button><button type="button" class="seg-b ${inMode === 'hw' ? 'on' : ''}" data-m="hw">✍️ Tracer les caractères</button></div>
-        <div class="ans-row"><input class="type-in" type="text" placeholder="Réponds en 汉字 ou en pinyin (zai4 nar4)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="bksp hidden" aria-label="Effacer le dernier caractère">⌫</button></div>
+        <div class="ans-row"><input class="type-in" type="text" placeholder="${cfg.placeholder || KB_PH}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="bksp hidden" aria-label="Effacer le dernier caractère">⌫</button></div>
+        <div class="punct-row">${PUNCT.map(p => `<button type="button" class="pn" data-p="${p}">${p}</button>`).join('')}</div>
         <div class="py-preview"></div>
         <div class="hw-area hidden"></div>
         <div class="actions"><button type="button" class="btn ghost idk">Je ne sais pas</button><button type="submit" class="btn">Valider</button></div>
       </form>`
     : `<button class="mic" aria-label="Parler"><span class="mic-ico">🎤</span></button>
-       <div class="mic-status">Touche le micro et réponds en chinois</div>
+       <div class="mic-status">${cfg.micStatus || 'Touche le micro et parle en chinois'}</div>
        <div class="actions idk-row"><button class="btn ghost idk">Je ne sais pas</button></div>`;
-  stage.innerHTML = `<p class="instr">${B.q === 'read' ? 'Lis la question et réponds en chinois.' : 'Écoute la question et réponds en chinois.'}</p>
-    ${qBlock}${aBlock}
+  stage.innerHTML = `<p class="instr">${cfg.instr}</p>
+    ${cfg.promptHtml}${aBlock}
     <div class="result hidden"></div>
     <div class="grader muted small">${aiConfigured(ai) ? `Correction par IA · ${esc(aiLabel(ai))}` : 'Correction : comparaison aux exemples (l\'IA se configure dans les réglages)'}</div>`;
-  if (B.q === 'listen') say(d.q.zh);
-  const show = sel => $(sel, stage)?.classList.remove('hidden');
-  $('.h-py', stage)?.addEventListener('click', () => show('.q-py'));
-  $('.h-txt', stage)?.addEventListener('click', () => { show('.q-zh'); show('.q-py'); });
-  $('.h-fr', stage)?.addEventListener('click', () => show('.fr-q'));
+  if (cfg.sayOnStart) say(cfg.sayOnStart);
+  cfg.mountPrompt?.(stage);
   const res = $('.result', stage);
 
   async function evaluate(answer, mode) {
@@ -1192,11 +1249,11 @@ function qaUI(stage, d, B, done) {
     res.classList.remove('hidden');
     let g = null, offline = null, aiErr = '';
     if (aiConfigured(ai)) {
-      try { g = await gradeWithAI(ai, d, answer, mode); }
+      try { g = await cfg.aiGrade(ai, answer, mode); }
       catch (e) { aiErr = e.message || 'Erreur de correction.'; }
     }
     if (closed) return;
-    if (!g) offline = gradeOffline(d, answer, mode);
+    if (!g) offline = cfg.offlineGrade(answer, mode);
     showResult(answer, mode, g, offline, aiErr);
   }
 
@@ -1216,18 +1273,18 @@ function qaUI(stage, d, B, done) {
     } else if (verdict === 'acceptable') {
       body += `<div class="feedback-ai">Les syllabes sont justes, mais vérifie les tons.</div>`;
     } else if (verdict === 'unknown') {
-      body += `<div class="feedback-ai">Ta réponse diffère des exemples : compare-la et note-toi.</div>`;
+      body += `<div class="feedback-ai">${cfg.unknownText}</div>`;
     }
     if (aiErr) body += `<div class="ai-err">Correction IA indisponible : ${esc(aiErr)} Comparaison simple utilisée.</div>`;
     const ok = verdict === 'correct' || verdict === 'acceptable';
     res.innerHTML = `<div class="verdict-line ${head[0]}">${head[1]}</div>${body}
-      <div class="ex-title">Exemples de réponses</div>${answersBlock(d, offline?.match)}
+      <div class="ex-title">${cfg.refsTitle}</div>${refsBlock(cfg.refs, offline?.match)}
       <div class="actions">${verdict === 'unknown'
         ? '<button class="btn ko self-ko">J\'avais faux</button><button class="btn ok self-ok">J\'avais juste</button>'
         : `${!ok ? '<button class="btn ghost retry">Réessayer</button><button class="btn ghost accept">J\'avais juste</button>' : ''}<button class="btn next">Suivant</button>`}</div>`;
     res.classList.remove('hidden');
-    show('.q-zh'); show('.q-py'); show('.fr-q');
-    if (getSettings().sound) say((offline?.match || d.a[0]).zh);
+    cfg.revealPrompt?.(stage);
+    if (getSettings().sound) say((offline?.match || cfg.refs[0]).zh);
     const first = tries <= 1;
     $('.next', res)?.addEventListener('click', () => done(ok && first));
     $('.accept', res)?.addEventListener('click', () => done(true));
@@ -1241,11 +1298,17 @@ function qaUI(stage, d, B, done) {
     });
   }
 
-  let pad = null;
-  if (B.a === 'write') {
+  if (cfg.kind === 'write') {
     const input = $('.type-in', stage), prev = $('.py-preview', stage);
-    const refreshPrev = () => { prev.textContent = hasHan(input.value) ? '' : numberedToMarks(input.value); };
+    const refreshPrev = () => { prev.textContent = hasHan(input.value) || !/[a-z]/i.test(input.value) ? '' : numberedToMarks(input.value); };
     input.addEventListener('input', refreshPrev);
+    // ponctuation : ajoutée à la position du curseur (ou à la fin en mode tracé)
+    $('.punct-row', stage).addEventListener('click', e => {
+      const b = e.target.closest('.pn'); if (!b) return;
+      if (input.readOnly) input.value += b.dataset.p;
+      else { const a = input.selectionStart ?? input.value.length, z = input.selectionEnd ?? a; input.setRangeText(b.dataset.p, a, z, 'end'); input.focus(); }
+      refreshPrev();
+    });
     // ---- saisie par tracé : chaque caractère tracé puis choisi dans la barre de propositions ----
     const learnedChars = new Set(WORDS.filter(w => isLearned(w.id)).flatMap(w => [...w.hanzi]));
     const setMode = m => {
@@ -1255,7 +1318,7 @@ function qaUI(stage, d, B, done) {
       area.classList.toggle('hidden', !hw);
       $('.bksp', stage).classList.toggle('hidden', !hw);
       input.readOnly = hw;
-      input.placeholder = hw ? 'Trace ci-dessous…' : 'Réponds en 汉字 ou en pinyin (zai4 nar4)';
+      input.placeholder = hw ? 'Trace ci-dessous…' : (cfg.placeholder || KB_PH);
       if (hw && !pad) {
         pad = mountHwPad(area, {
           size: Math.max(220, Math.min(window.innerWidth - 60, 300)),
@@ -1269,7 +1332,7 @@ function qaUI(stage, d, B, done) {
     $('.bksp', stage).addEventListener('click', () => { input.value = [...input.value].slice(0, -1).join(''); refreshPrev(); });
     if (inMode === 'hw') setMode('hw');
     $('.type-form', stage).addEventListener('submit', e => {
-      e.preventDefault(); const v = input.value.trim(); if (!v) return;
+      e.preventDefault(); const v = input.value.trim(); if (!v || !/[\p{L}]/u.test(v)) return;
       input.blur(); tries++; $('.type-form', stage).classList.add('hidden');
       evaluate(v, hasHan(v) ? 'hanzi' : 'pinyin');
     });
@@ -1278,7 +1341,7 @@ function qaUI(stage, d, B, done) {
     const mic = $('.mic', stage), status = $('.mic-status', stage);
     mic.addEventListener('click', async () => {
       if (listening) { stopListening(); return; }
-      listening = true; mic.classList.add('on'); status.textContent = "J'écoute… réponds en chinois"; res.classList.add('hidden');
+      listening = true; mic.classList.add('on'); status.textContent = "J'écoute… parle en chinois"; res.classList.add('hidden');
       let matches = [], err = '';
       try { matches = await listen(); } catch (e) { err = sttMessage(e); }
       listening = false; if (closed) return;
@@ -1292,13 +1355,62 @@ function qaUI(stage, d, B, done) {
   }
   function reveal() {
     $('.type-form', stage)?.classList.add('hidden'); $('.mic', stage)?.classList.add('hidden'); $('.idk-row', stage)?.classList.add('hidden');
-    show('.q-zh'); show('.q-py'); show('.fr-q');
-    res.innerHTML = `<div class="verdict-line">Réponses possibles</div>${answersBlock(d)}<div class="actions"><button class="btn next">Suivant</button></div>`;
+    cfg.revealPrompt?.(stage);
+    res.innerHTML = `<div class="verdict-line">${cfg.revealTitle}</div>${refsBlock(cfg.refs)}<div class="actions"><button class="btn next">Suivant</button></div>`;
     res.classList.remove('hidden');
-    say(d.a[0].zh);
+    say(cfg.refs[0].zh);
     $('.next', res).addEventListener('click', () => done(false));
   }
   return () => { closed = true; pad?.destroy(); if (listening) stopListening(); };
+}
+
+// ---------- Traduction de phrases (français -> chinois écrit ou oral) ----------
+const TR_KIND = {
+  w: { skill: 'tr.w', title: 'Phrases à traduire', back: '#/trad/ecrit', kind: 'write' },
+  o: { skill: 'tr.o', title: 'Phrases à dire', back: '#/trad/oral', kind: 'speak' },
+};
+function trPlay(k) {
+  const T = TR_KIND[k]; if (!T) return go('#/trad');
+  const st = getSettings();
+  const pool = st.pool === 'single' ? 'learned' : st.pool;
+  const items = buildSentenceSession(T.skill, st.size, pool, st.lessons);
+  if (!items.length) {
+    app.innerHTML = `${header(T.title, T.back)}<main class="stage"></main>`;
+    const cur = currentLesson();
+    return emptyState($('.stage'), pool === 'learned'
+      ? 'Pas encore de phrase avec tes mots appris : les premières arrivent vers la fin de la leçon 5.'
+      : 'Aucune phrase dans cette sélection.', pool === 'learned' ? `#/learn/${cur}` : T.back, pool === 'learned' ? `Leçon ${cur}` : 'Changer la sélection');
+  }
+  const results = [];
+  return stepper({
+    back: T.back, steps: items,
+    onStep(stage, s, i, next) {
+      return respondUI(stage, {
+        instr: T.kind === 'write' ? 'Traduis cette phrase en chinois.' : 'Dis cette phrase en chinois.',
+        promptHtml: `<div class="prompt-card qa-q"><div class="fr-prompt">${esc(s.fr)}</div>
+          <div class="hint">${s.n} mot${s.n > 1 ? 's' : ''} chinois</div></div>`,
+        kind: T.kind,
+        placeholder: 'Traduis en 汉字 ou en pinyin (wo3 qu4)',
+        micStatus: 'Touche le micro et dis la phrase en chinois',
+        refs: [s],
+        refsTitle: 'Traduction de référence',
+        revealTitle: 'Traduction',
+        aiGrade: (ai, answer, mode) => gradeTranslationWithAI(ai, s, answer, mode),
+        offlineGrade: (answer, mode) => gradeOffline({ a: [s] }, answer, mode),
+        unknownText: 'Ta traduction diffère de la référence : compare-la et note-toi.',
+      }, ok => { grade(T.skill, s.id, ok); results.push({ s, correct: ok }); next(); });
+    },
+    onEnd(stage) {
+      const ok = results.filter(r => r.correct).length;
+      stage.innerHTML = `<div class="summary">
+        ${ring(ok / results.length, 130)}
+        <h2>${ok} / ${results.length} réussies</h2>
+        <ul class="res">${results.map(r => `<li class="${r.correct ? 'ok' : 'ko'}"><span class="mid"><span class="qa-zh sm">${r.s.zh}</span><span class="fr">${esc(r.s.fr)}</span></span><span class="mark">${r.correct ? '✓' : '✗'}</span></li>`).join('')}</ul>
+        <div class="actions"><a class="btn ghost" href="${T.back}">Terminer</a><button class="btn again">Nouvelle séance</button></div>
+      </div>`;
+      $('.again', stage).addEventListener('click', () => render());
+    },
+  });
 }
 
 // ---------- Réglages ----------
@@ -1393,6 +1505,7 @@ function render() {
   else if (p0 === 'qa' && p1 === 'play') cleanup = qaPlay(p2) || null;
   else if (p0 === 'qa') qa();
   else if (p0 === 'settings') settingsPage();
+  else if (p0 === 'tr') cleanup = trPlay(p1) || null;
   else if (p0 === 'backup') backup();
   else home();
 }

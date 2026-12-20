@@ -336,3 +336,9 @@ code { font: 13px ui-monospace, monospace; background: var(--line); padding: 1px
 .hw-wrap { background: var(--card); border: 2px solid var(--grid-strong); border-radius: 12px; overflow: hidden; touch-action: none; }
 .hw-canvas { display: block; touch-action: none; }
 .hw-tools { display: flex; gap: 8px; width: 100%; margin-top: 8px; }
+
+/* ---------- Ponctuation, consigne de saisie ---------- */
+.punct-row { display: flex; gap: 6px; margin-top: 8px; }
+.pn { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-family: var(--hz); font-size: 20px; }
+.pn:active { background: var(--line); }
+.type-note { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #fdf3dc; color: #7a5a12; font-size: 14px; line-height: 1.4; }

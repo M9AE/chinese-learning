@@ -54,6 +54,35 @@ Rules:
 Reply with ONLY one JSON object, without markdown, exactly in this shape:
 {"verdict":"correct|acceptable|incorrect","understood":"…","corrected":"…","corrected_pinyin":"…","feedback":"…","issues":[]}`;
 
+const SYSTEM_TR = `You are a meticulous but encouraging Mandarin Chinese teacher. You grade a French-speaking beginner (HSK level 1) who translates short French sentences into Chinese in a travel conversation app.
+
+You receive a JSON object:
+- french: the sentence to translate;
+- reference_translations: correct translations (characters and pinyin). They are examples only, NOT the only acceptable translations;
+- answer_mode: "hanzi" (typed or hand-drawn Chinese characters), "pinyin" (typed pinyin: tones as marks like bù or as digits like bu4; digit 5 or no digit = neutral tone), or "speech" (transcript produced by an automatic speech recognizer);
+- learner_answer: the learner's translation.
+
+Decide whether learner_answer is a correct Chinese translation of the French sentence.
+
+Rules:
+1. Accept any natural, grammatical translation that conveys the same meaning, even if it differs from the references: synonyms (这儿/这里, 看见/看到), another natural word order, a subject left out when natural, 吗 instead of an A-not-A question, 块 instead of 元.
+2. Some French sentences are short replies whose exact Chinese depends on context: accept any translation that fits the French meaning.
+3. Ignore punctuation, spaces, capitalization, and simplified/traditional character differences.
+4. answer_mode "speech": ignore homophone character errors (他/她/它, 在/再, 的/得/地) and repeated words; judge what the learner most likely said. Never judge tones in speech mode.
+5. answer_mode "pinyin": check the syllables and the tones. A wrong tone on a syllable whose meaning stays clear gives "acceptable" with issue "tones". Tone sandhi written either way is correct (不 bù/bú, 一 yī/yí/yì). No tones written at all gives "acceptable" with issue "tones".
+6. verdict:
+   - "correct": same meaning, natural and grammatical;
+   - "acceptable": understandable with a small mistake (a wrong tone, a missing 了 or 的, slightly unnatural word order, a wrong measure word, a small nuance lost);
+   - "incorrect": different meaning, an important word missing or wrong, unclear, or not Chinese.
+7. "understood": the learner's answer rewritten in Chinese characters as you understood it.
+8. "corrected": if the verdict is "correct", the learner's answer in clean characters; otherwise the closest correct and natural translation, using simple HSK 1 words.
+9. "corrected_pinyin": the pinyin of "corrected", with tone marks, words separated by spaces.
+10. "feedback": in French, addressing the learner as "tu", one or two short sentences (30 words max). If correct, confirm briefly (optionally one useful tip). Otherwise name the precise problem (which word, which tone, which word order) and how to fix it. Never write English.
+11. "issues": an array with zero or more of: "sens", "grammaire", "vocabulaire", "tons", "incomplet", "hors_sujet", "orthographe".
+
+Reply with ONLY one JSON object, without markdown, exactly in this shape:
+{"verdict":"correct|acceptable|incorrect","understood":"…","corrected":"…","corrected_pinyin":"…","feedback":"…","issues":[]}`;
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -124,7 +153,7 @@ export function parseGrade(text) {
   };
 }
 
-async function callAnthropic(cfg, userMsg) {
+async function callAnthropic(cfg, userMsg, system = SYSTEM) {
   const { status, data } = await post(PROVIDERS.anthropic.url, {
     'content-type': 'application/json',
     'x-api-key': cfg.key,
@@ -133,7 +162,7 @@ async function callAnthropic(cfg, userMsg) {
   }, {
     model: cfg.model || PROVIDERS.anthropic.model,
     max_tokens: 2048,
-    system: SYSTEM,
+    system,
     messages: [{ role: 'user', content: userMsg }],
   });
   if (status !== 200) throw httpError(status, data);
@@ -141,13 +170,13 @@ async function callAnthropic(cfg, userMsg) {
   return parseGrade(text);
 }
 
-async function callOpenAI(cfg, userMsg) {
+async function callOpenAI(cfg, userMsg, system = SYSTEM) {
   const { status, data } = await post(PROVIDERS.openai.url, {
     'content-type': 'application/json',
     authorization: `Bearer ${cfg.key}`,
   }, {
     model: cfg.model || PROVIDERS.openai.model,
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userMsg }],
+    messages: [{ role: 'system', content: system }, { role: 'user', content: userMsg }],
     response_format: { type: 'json_schema', json_schema: { name: 'correction', strict: true, schema: SCHEMA } },
     max_completion_tokens: 2048,
   });
@@ -165,20 +194,33 @@ export function aiConfigured(cfg) { return !!(cfg && cfg.key && cfg.key.trim().l
  * mode : 'hanzi' | 'pinyin' | 'speech'
  */
 export async function gradeWithAI(cfg, dialogue, answer, mode) {
-  const ck = `${cfg.provider}|${cfg.model}|${dialogue.id}|${mode}|${answer}`;
-  if (cache.has(ck)) return cache.get(ck);
-  const userMsg = JSON.stringify({
+  return runGrade(cfg, `qa|${dialogue.id}|${mode}|${answer}`, SYSTEM, JSON.stringify({
     question: dialogue.q.zh,
     question_fr: dialogue.q.fr,
     reference_answers: dialogue.a.map(a => ({ zh: a.zh, pinyin: a.py, fr: a.fr })),
     answer_mode: mode,
     learner_answer: answer,
-  });
+  }));
+}
+
+// Traduction d'une phrase française en chinois
+export async function gradeTranslationWithAI(cfg, sentence, answer, mode) {
+  return runGrade(cfg, `tr|${sentence.id}|${mode}|${answer}`, SYSTEM_TR, JSON.stringify({
+    french: sentence.fr,
+    reference_translations: [{ zh: sentence.zh, pinyin: sentence.py }],
+    answer_mode: mode,
+    learner_answer: answer,
+  }));
+}
+
+async function runGrade(cfg, key, system, userMsg) {
+  const ck = `${cfg.provider}|${cfg.model}|${key}`;
+  if (cache.has(ck)) return cache.get(ck);
   const call = cfg.provider === 'openai' ? callOpenAI : callAnthropic;
   let lastErr;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await call({ ...cfg, key: cfg.key.trim() }, userMsg);
+      const r = await call({ ...cfg, key: cfg.key.trim() }, userMsg, system);
       cache.set(ck, r);
       return r;
     } catch (e) {

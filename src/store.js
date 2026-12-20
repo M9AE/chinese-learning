@@ -229,6 +229,32 @@ export function buildDialogueSession(skill, size, pool = 'learned', lessons = []
   return fillTo(shuffle(ordered.slice(0, size)), size);
 }
 
+// ---------- Phrases à traduire (tirées des dialogues) ----------
+// On garde les phrases d'au moins 3 mots dont le français se comprend hors contexte.
+const byHanzi = new Map(WORDS.map(w => [w.hanzi, w]));
+const PUNCT = new Set(['，', '。', '？', '！', '、', '：']);
+export const SENTENCES = (() => {
+  const seen = new Set(), out = [];
+  for (const d of DIALOGUES) {
+    [d.q, ...d.a].forEach((x, i) => {
+      const toks = x.toks.filter(t => !PUNCT.has(t));
+      if (toks.length < 3 || seen.has(x.zh) || x.fr.length < 10 || /^(Oui|Non)\b[ ,.!]*$/.test(x.fr)) return;
+      seen.add(x.zh);
+      const words = [...new Set(toks.map(t => byHanzi.get(t)?.id).filter(id => id !== undefined))];
+      out.push({ ...x, id: `${d.id}${i ? 'a' + (i - 1) : 'q'}`, n: toks.length, words, lesson: Math.max(...words.map(id => WORDS[id].lesson)) });
+    });
+  }
+  return out;
+})();
+export function availableSentences() { return SENTENCES.filter(x => x.words.every(isLearned)); }
+export function buildSentenceSession(skill, size, pool = 'learned', lessons = []) {
+  let list = availableSentences();
+  if (pool === 'errors') list = list.filter(x => rec(skill, x.id).ko > 0 && rec(skill, x.id).box < MASTERED_BOX);
+  if (pool === 'lessons') list = SENTENCES.filter(x => lessons.includes(x.lesson));
+  if (pool === 'all') list = SENTENCES;
+  return fillTo(shuffle(prioritize(skill, list).slice(0, size)), size);
+}
+
 export function resetProgress() { progress = {}; save(); }
 // La clé d'API n'est jamais exportée.
 export function exportProgress() { return JSON.stringify({ v: 1, progress, settings: { ...settings, ai: { ...settings.ai, key: '' } } }); }
